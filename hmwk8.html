@@ -1,0 +1,1738 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>HMWK 8 — Correlation, Dual Regression &amp; Independence</title>
+        <link rel="stylesheet" href="style.css" />
+        <style>
+            .dataset-editor {
+                font-family: "Fira Code", "Consolas", monospace;
+                font-size: 0.88rem;
+                line-height: 1.45;
+                min-height: 195px;
+                white-space: pre;
+                overflow-x: auto;
+            }
+            .inline-check {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-weight: 500;
+                font-size: 0.9rem;
+                margin: 6px 0;
+                cursor: pointer;
+            }
+            .inline-check input[type="checkbox"] {
+                width: auto;
+                margin: 0;
+                padding: 0;
+                cursor: pointer;
+            }
+            .canvas-box {
+                text-align: center;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                padding: 12px;
+            }
+            .verify-box {
+                background: #eff6ff;
+                border: 1px solid #93c5fd;
+                border-left: 5px solid var(--primary);
+                border-radius: 8px;
+                padding: 14px 18px;
+                margin-top: 14px;
+                font-size: 0.94rem;
+                line-height: 1.65;
+            }
+            .error-box {
+                background: #fef2f2;
+                border: 1px solid #fecaca;
+                border-left: 5px solid var(--red);
+                border-radius: 8px;
+                padding: 14px 18px;
+                margin-top: 14px;
+                color: #7f1d1d;
+                font-size: 0.94rem;
+            }
+            .verify-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.9rem;
+                margin-top: 10px;
+            }
+            .verify-table th,
+            .verify-table td {
+                padding: 8px 12px;
+                border-bottom: 1px solid var(--border);
+                text-align: right;
+            }
+            .verify-table th:first-child,
+            .verify-table td:first-child {
+                text-align: left;
+                font-weight: 600;
+            }
+            .sub-pill {
+                display: inline-block;
+                font-size: 0.8rem;
+                font-weight: 600;
+                background: #f1f5f9;
+                color: #334155;
+                border: 1px solid #cbd5e1;
+                padding: 3px 9px;
+                border-radius: 14px;
+                margin-right: 6px;
+                margin-top: 6px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <a href="index.html" class="nav-back"
+                >&larr; Back to All Homeworks</a
+            >
+
+            <header>
+                <h1>
+                    HMWK 8 — Correlation, Dual Linear Regression &amp;
+                    Independence
+                </h1>
+                <p>
+                    Interactive and analytical study of
+                    <strong
+                        >Pearson correlation (<span class="math">r</span
+                        >)</strong
+                    >, ordinary least-squares (OLS) regression derivation for
+                    <span class="math">a</span> and <span class="math">b</span>,
+                    computation of both regression lines (<span class="math"
+                        >Y</span
+                    >
+                    on <span class="math">X</span> and
+                    <span class="math">X</span> on <span class="math">Y</span>),
+                    numerical verification that
+                    <span class="math">r</span> equals the signed geometric mean
+                    of the regression slopes, and the formal proof that
+                    <strong>independence implies uncorrelation</strong>.
+                </p>
+            </header>
+
+            <!-- ===================================================== -->
+            <!-- SECTION 1: BIVARIATE NUMERIC DATASET (X, Y)           -->
+            <!-- ===================================================== -->
+            <div class="card">
+                <h2>
+                    1. Bivariate Dataset <span class="math">(X, Y)</span> Input
+                </h2>
+                <p>
+                    Choose an example dataset, upload a CSV/TXT file, paste any
+                    numeric
+                    <span class="math">(x<sub>i</sub>, y<sub>i</sub>)</span>
+                    pairs, or click directly on the scatter plot below to add
+                    new points interactively.
+                </p>
+
+                <div class="grid-2">
+                    <div>
+                        <div class="control-group">
+                            <label for="presetSelect"
+                                >Example Datasets
+                                <span class="math">(X, Y)</span>:</label
+                            >
+                            <select id="presetSelect">
+                                <option value="positive">
+                                    1. Positive Linear: Server CPU Load % (X)
+                                    vs. Power Draw W (Y)
+                                </option>
+                                <option value="negative">
+                                    2. Negative Linear: Patch Coverage % (X) vs.
+                                    Open CVEs (Y)
+                                </option>
+                                <option value="uncorrelated">
+                                    3. Near-Zero Correlation: Random Jitter (X)
+                                    vs. Latency (Y)
+                                </option>
+                                <option value="parabola">
+                                    4. Uncorrelated yet Dependent: X &isin;
+                                    [&minus;3, 3] vs. Y = X&sup2; (r = 0)
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="fileUpload"
+                                >Upload Numeric CSV / TXT (<span class="math"
+                                    >X, Y</span
+                                >):</label
+                            >
+                            <input
+                                type="file"
+                                id="fileUpload"
+                                accept=".csv,.tsv,.txt"
+                                style="padding: 7px; background: #ffffff"
+                            />
+                        </div>
+
+                        <label class="inline-check">
+                            <input type="checkbox" id="chkHeader" checked />
+                            First line is variable header (<span class="math"
+                                >X, Y</span
+                            >)
+                        </label>
+                        <label class="inline-check">
+                            <input type="checkbox" id="chkShowYLine" checked />
+                            Show Regression Line <span class="math">Y</span> on
+                            <span class="math">X</span> (<span class="math"
+                                >y&#x0302; = a<sub>1</sub> +
+                                b<sub>1</sub>x</span
+                            >) &amp; vertical residuals
+                        </label>
+                        <label class="inline-check">
+                            <input type="checkbox" id="chkShowXLine" checked />
+                            Show Regression Line <span class="math">X</span> on
+                            <span class="math">Y</span> (<span class="math"
+                                >x&#x0302; = a<sub>2</sub> +
+                                b<sub>2</sub>y</span
+                            >) &amp; horizontal residuals
+                        </label>
+                    </div>
+
+                    <div>
+                        <div class="control-group" style="margin-bottom: 8px">
+                            <label for="rawInput"
+                                >Raw Numeric Pairs
+                                <span class="math"
+                                    >(x<sub>i</sub>, y<sub>i</sub>)</span
+                                >:</label
+                            >
+                            <textarea
+                                id="rawInput"
+                                class="dataset-editor"
+                                spellcheck="false"
+                                placeholder="X, Y&#10;10, 22&#10;20, 35"
+                            ></textarea>
+                        </div>
+
+                        <div class="btn-group" style="margin-top: 6px">
+                            <button id="btnCompute" style="flex: 1">
+                                Compute Both Regression Lines &amp; r
+                            </button>
+                            <button
+                                id="btnUndo"
+                                type="button"
+                                class="secondary"
+                            >
+                                Undo Last Point
+                            </button>
+                            <button
+                                id="btnReset"
+                                type="button"
+                                class="secondary"
+                            >
+                                Reset Preset
+                            </button>
+                        </div>
+
+                        <div id="parseMeta" style="margin-top: 8px"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- SECTION 2: REGRESSION RESULTS & GEOMETRIC MEAN CHECK  -->
+            <!-- ===================================================== -->
+            <div class="card">
+                <h2>
+                    2. Dual Regression Equations &amp; Geometric Mean
+                    Verification
+                </h2>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">
+                            Sample Size &amp; Centroid (<span class="math"
+                                >x&#x0304;, y&#x0304;</span
+                            >)
+                        </div>
+                        <div class="kpi-val" id="kpiCentroid">--</div>
+                        <div class="cell-sub" id="kpiSampleN">
+                            n = -- points
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">
+                            Pearson Correlation (<span class="math">r</span>)
+                        </div>
+                        <div class="kpi-val" id="kpiR">--</div>
+                        <div class="cell-sub" id="kpiR2">R&sup2; = --</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">
+                            Line 1: <span class="math">Y</span> on
+                            <span class="math">X</span>
+                        </div>
+                        <div
+                            class="kpi-val"
+                            id="kpiLine1"
+                            style="font-size: 1.08rem"
+                        >
+                            --
+                        </div>
+                        <div class="cell-sub" id="kpiLine1Sub">
+                            Minimizes &sum;(y<sub>i</sub> &minus;
+                            y&#x0302;<sub>i</sub>)&sup2;
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">
+                            Line 2: <span class="math">X</span> on
+                            <span class="math">Y</span>
+                        </div>
+                        <div
+                            class="kpi-val"
+                            id="kpiLine2"
+                            style="font-size: 1.08rem"
+                        >
+                            --
+                        </div>
+                        <div class="cell-sub" id="kpiLine2Sub">
+                            Minimizes &sum;(x<sub>i</sub> &minus;
+                            x&#x0302;<sub>i</sub>)&sup2;
+                        </div>
+                    </div>
+                </div>
+
+                <div id="statusBox" class="verify-box">
+                    Waiting for valid bivariate numeric dataset...
+                </div>
+
+                <div class="grid-2" style="margin-top: 16px">
+                    <div>
+                        <h3>Moment &amp; Sum-of-Squares Summary</h3>
+                        <table class="verify-table">
+                            <thead>
+                                <tr>
+                                    <th>Statistic</th>
+                                    <th>Formula</th>
+                                    <th>Computed Value</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyMoments"></tbody>
+                        </table>
+                    </div>
+
+                    <div>
+                        <h3>
+                            Geometric Mean Verification (<span class="math"
+                                >r = sgn(b<sub>1</sub>)&radic;(b<sub>1</sub>
+                                &middot; b<sub>2</sub>)</span
+                            >)
+                        </h3>
+                        <table class="verify-table">
+                            <thead>
+                                <tr>
+                                    <th>Quantity</th>
+                                    <th>Expression</th>
+                                    <th>Computed Value</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyGeom"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- SECTION 3: SCATTER PLOT, STANDARDIZED SPACE & TABLE   -->
+            <!-- ===================================================== -->
+            <div class="card">
+                <h2>
+                    3. Visual Comparison of Both Regression Lines &amp;
+                    Pointwise Residuals
+                </h2>
+
+                <div class="grid-2">
+                    <div class="canvas-box">
+                        <h3 style="margin-top: 0">
+                            Original <span class="math">(X, Y)</span> Scatter
+                            &amp; Both OLS Lines (Click to Add Point)
+                        </h3>
+                        <canvas
+                            id="cvsScatter"
+                            width="560"
+                            height="340"
+                            style="cursor: crosshair"
+                        ></canvas>
+                        <div class="legend">
+                            <span class="legend-item"
+                                ><span
+                                    class="legend-dot"
+                                    style="background: #2563eb"
+                                ></span>
+                                <span class="math">Y</span> on
+                                <span class="math">X</span> (<span class="math"
+                                    >y&#x0302; = a<sub>1</sub> +
+                                    b<sub>1</sub>x</span
+                                >)</span
+                            >
+                            <span class="legend-item"
+                                ><span
+                                    class="legend-dot"
+                                    style="background: #dc2626"
+                                ></span>
+                                <span class="math">X</span> on
+                                <span class="math">Y</span> (<span class="math"
+                                    >x&#x0302; = a<sub>2</sub> +
+                                    b<sub>2</sub>y</span
+                                >)</span
+                            >
+                            <span class="legend-item"
+                                ><span
+                                    class="legend-dot"
+                                    style="background: #10b981"
+                                ></span>
+                                Centroid
+                                <span class="math"
+                                    >(x&#x0304;, y&#x0304;)</span
+                                ></span
+                            >
+                        </div>
+                        <p
+                            style="
+                                font-size: 0.84rem;
+                                color: var(--text-muted);
+                                margin-top: 8px;
+                                margin-bottom: 0;
+                            "
+                        >
+                            Both lines always intersect at the centroid
+                            <span class="math">(x&#x0304;, y&#x0304;)</span>.
+                            They coincide only when
+                            <span class="math">|r| = 1</span> and become
+                            perpendicular when <span class="math">r = 0</span>.
+                        </p>
+                    </div>
+
+                    <div class="canvas-box">
+                        <h3 style="margin-top: 0">
+                            Standardized Coordinates (<span class="math"
+                                >z<sub>x</sub>, z<sub>y</sub></span
+                            >) &amp; Angle Between Lines
+                        </h3>
+                        <canvas id="cvsStd" width="560" height="340"></canvas>
+                        <div class="legend">
+                            <span class="legend-item"
+                                ><span
+                                    class="legend-dot"
+                                    style="background: #2563eb"
+                                ></span>
+                                <span class="math"
+                                    >z<sub>y</sub> = r &middot; z<sub
+                                        >x</sub
+                                    ></span
+                                ></span
+                            >
+                            <span class="legend-item"
+                                ><span
+                                    class="legend-dot"
+                                    style="background: #dc2626"
+                                ></span>
+                                <span class="math"
+                                    >z<sub>x</sub> = r &middot; z<sub
+                                        >y</sub
+                                    ></span
+                                ></span
+                            >
+                            <span class="legend-item"
+                                ><span
+                                    class="legend-dot"
+                                    style="background: #94a3b8"
+                                ></span>
+                                <span class="math">|r| = 1</span> Identity
+                                Diagonal</span
+                            >
+                        </div>
+                        <p
+                            style="
+                                font-size: 0.84rem;
+                                color: var(--text-muted);
+                                margin-top: 8px;
+                                margin-bottom: 0;
+                            "
+                        >
+                            In standardized <span class="math">z</span>-scores
+                            (<span class="math">s = 1</span>), both regression
+                            slopes reduce directly to
+                            <span class="math">r</span>, showing why
+                            <span class="math">r</span> is the geometric mean of
+                            the unstandardized slopes.
+                        </p>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 20px">
+                    Observation-by-Observation Residuals Table
+                </h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th id="thX">X</th>
+                                <th id="thY">Y</th>
+                                <th>
+                                    Predicted
+                                    <span class="math"
+                                        >y&#x0302;<sub>i</sub> = a<sub>1</sub> +
+                                        b<sub>1</sub>x<sub>i</sub></span
+                                    >
+                                </th>
+                                <th>
+                                    Vertical Residual
+                                    <span class="math"
+                                        >y<sub>i</sub> &minus; y&#x0302;<sub
+                                            >i</sub
+                                        ></span
+                                    >
+                                </th>
+                                <th>
+                                    Predicted
+                                    <span class="math"
+                                        >x&#x0302;<sub>i</sub> = a<sub>2</sub> +
+                                        b<sub>2</sub>y<sub>i</sub></span
+                                    >
+                                </th>
+                                <th>
+                                    Horizontal Residual
+                                    <span class="math"
+                                        >x<sub>i</sub> &minus; x&#x0302;<sub
+                                            >i</sub
+                                        ></span
+                                    >
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyPoints"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- SECTION 4: THEORETICAL DERIVATIONS & PROOFS           -->
+            <!-- ===================================================== -->
+            <div class="card">
+                <h2>4. Theoretical Foundations, OLS Derivation &amp; Proofs</h2>
+                <div
+                    style="
+                        font-size: 0.96rem;
+                        color: #334155;
+                        line-height: 1.72;
+                    "
+                >
+                    <h3>
+                        1. The Concept of Correlation &amp; Its Relationship
+                        with Regression
+                    </h3>
+                    <p>
+                        <strong
+                            >Pearson’s correlation coefficient (<span
+                                class="math"
+                                >r</span
+                            >)</strong
+                        >
+                        measures the direction and strength of the
+                        <strong>linear association</strong> between two
+                        quantitative variables <span class="math">X</span> and
+                        <span class="math">Y</span>:
+                    </p>
+                    <div class="math-derivation">
+                        <span class="badge-math"
+                            >r = Cov(X, Y) / (s<sub>X</sub> s<sub>Y</sub>) =
+                            S<sub>xy</sub> / &radic;(S<sub>xx</sub>
+                            S<sub>yy</sub>)</span
+                        >, &nbsp;where&nbsp;
+                        <span class="math"
+                            >S<sub>xy</sub> = &sum;(x<sub>i</sub> &minus;
+                            x&#x0304;)(y<sub>i</sub> &minus; y&#x0304;)</span
+                        >,
+                        <span class="math"
+                            >S<sub>xx</sub> = &sum;(x<sub>i</sub> &minus;
+                            x&#x0304;)&sup2;</span
+                        >,
+                        <span class="math"
+                            >S<sub>yy</sub> = &sum;(y<sub>i</sub> &minus;
+                            y&#x0304;)&sup2;</span
+                        >.
+                    </div>
+                    <ul>
+                        <li>
+                            <strong>Scale-Invariance &amp; Symmetry:</strong> By
+                            Cauchy–Schwarz,
+                            <span class="math">&minus;1 &le; r &le; +1</span>.
+                            Unlike covariance or regression slopes,
+                            <span class="math">r</span> is dimensionless and
+                            invariant to positive affine rescaling (<span
+                                class="math"
+                                >X &rarr; cX + d</span
+                            >) and symmetric in <span class="math">X</span> and
+                            <span class="math">Y</span>.
+                        </li>
+                        <li>
+                            <strong>Link to Linear Regression:</strong> Whereas
+                            correlation quantifies
+                            <em>mutual linear alignment</em> symmetrically,
+                            regression establishes an asymmetric predictive
+                            equation (<span class="math"
+                                >y&#x0302; = a<sub>1</sub> +
+                                b<sub>1</sub>x</span
+                            >
+                            vs.
+                            <span class="math"
+                                >x&#x0302; = a<sub>2</sub> +
+                                b<sub>2</sub>y</span
+                            >). Their slopes tie directly to
+                            <span class="math">r</span>:
+                            <span class="badge-math"
+                                >b<sub>1</sub> = r &middot; (s<sub>Y</sub> /
+                                s<sub>X</sub>)</span
+                            >
+                            and
+                            <span class="badge-math"
+                                >b<sub>2</sub> = r &middot; (s<sub>X</sub> /
+                                s<sub>Y</sub>)</span
+                            >. Furthermore,
+                            <span class="math"
+                                >r&sup2; = R&sup2; = SS<sub>reg</sub> / S<sub
+                                    >yy</sub
+                                ></span
+                            >
+                            equals the exact proportion of variance in the
+                            response linearly explained by the predictor, and
+                            <span class="math">|r| &lt; 1</span> produces
+                            <em>regression to the mean</em> (<span class="math"
+                                >z&#x0302;<sub>y</sub> = r z<sub>x</sub></span
+                            >
+                            is closer to zero in standard deviations than
+                            <span class="math">z<sub>x</sub></span
+                            >).
+                        </li>
+                    </ul>
+
+                    <h3>
+                        2. Solving the OLS Regression Problem for
+                        <span class="math">a</span> and
+                        <span class="math">b</span>
+                    </h3>
+                    <div class="math-derivation">
+                        To regress <span class="math">Y</span> on
+                        <span class="math">X</span> via
+                        <span class="math"
+                            >y&#x0302;<sub>i</sub> = a + b x<sub>i</sub></span
+                        >, we minimize the vertical Residual Sum of Squares
+                        (RSS):
+                        <br />
+                        <span class="badge-math"
+                            >L(a, b) = &sum;<sub>i=1</sub><sup>n</sup> (y<sub
+                                >i</sub
+                            >
+                            &minus; a &minus; b x<sub>i</sub>)&sup2;</span
+                        >. <br /><br />
+                        <strong
+                            >Step 1 — Normal Equations (First-Order
+                            Conditions):</strong
+                        >
+                        <br />
+                        (1)
+                        <span class="math"
+                            >&part;L / &part;a = &minus;2 &sum;<sub>i=1</sub
+                            ><sup>n</sup> (y<sub>i</sub> &minus; a &minus; b
+                            x<sub>i</sub>) = 0</span
+                        >
+                        &nbsp;&rArr;&nbsp;
+                        <span class="math"
+                            >&sum; y<sub>i</sub> = n a + b &sum; x<sub
+                                >i</sub
+                            ></span
+                        >
+                        &nbsp;&rArr;&nbsp;
+                        <span class="badge-math"
+                            >a&#x0302; = y&#x0304; &minus; b&#x0302;
+                            x&#x0304;</span
+                        >. <br /><br />
+                        (2)
+                        <span class="math"
+                            >&part;L / &part;b = &minus;2 &sum;<sub>i=1</sub
+                            ><sup>n</sup> x<sub>i</sub>(y<sub>i</sub> &minus; a
+                            &minus; b x<sub>i</sub>) = 0</span
+                        >. <br /><br />
+                        <strong
+                            >Step 2 — Substitute
+                            <span class="math"
+                                >a&#x0302; = y&#x0304; &minus; b&#x0302;
+                                x&#x0304;</span
+                            >
+                            into (2):</strong
+                        >
+                        <br />
+                        <span class="math"
+                            >&sum;<sub>i=1</sub
+                            ><sup>n</sup> x<sub>i</sub>[(y<sub>i</sub> &minus;
+                            y&#x0304;) &minus; b&#x0302;(x<sub>i</sub> &minus;
+                            x&#x0304;)] = 0</span
+                        >.
+                        <br />
+                        Since
+                        <span class="math"
+                            >&sum; x&#x0304;(y<sub>i</sub> &minus; y&#x0304;) =
+                            0</span
+                        >
+                        and
+                        <span class="math"
+                            >&sum; x&#x0304;(x<sub>i</sub> &minus; x&#x0304;) =
+                            0</span
+                        >, subtracting
+                        <span class="math">x&#x0304;</span> inside the leading
+                        factor gives:
+                        <br />
+                        <span class="math"
+                            >&sum;<sub>i=1</sub><sup>n</sup> (x<sub>i</sub>
+                            &minus; x&#x0304;)(y<sub>i</sub> &minus; y&#x0304;)
+                            &minus; b&#x0302; &sum;<sub>i=1</sub
+                            ><sup>n</sup> (x<sub>i</sub> &minus;
+                            x&#x0304;)&sup2; = 0</span
+                        >
+                        &nbsp;&rArr;&nbsp;
+                        <span class="badge-math"
+                            >b&#x0302;<sub>1</sub> = S<sub>xy</sub> / S<sub
+                                >xx</sub
+                            >
+                            = r &middot; (s<sub>Y</sub> / s<sub>X</sub>)</span
+                        >. <br /><br />
+                        <strong>Second-Order Check:</strong> Because
+                        <span class="math"
+                            >&part;&sup2;L/&part;a&sup2; = 2n &gt; 0</span
+                        >
+                        and the Hessian determinant is
+                        <span class="math">4n S<sub>xx</sub> &gt; 0</span> (for
+                        non-constant <span class="math">X</span>),
+                        <span class="math"
+                            >(a&#x0302;<sub>1</sub>,
+                            b&#x0302;<sub>1</sub>)</span
+                        >
+                        is the unique global minimum. <br /><br />
+                        <strong
+                            >Symmetric Line (<span class="math">X</span> on
+                            <span class="math">Y</span>):</strong
+                        >
+                        Minimizing horizontal residuals
+                        <span class="math"
+                            >&sum;(x<sub>i</sub> &minus; a<sub>2</sub> &minus;
+                            b<sub>2</sub> y<sub>i</sub>)&sup2;</span
+                        >
+                        swaps <span class="math">X</span> and
+                        <span class="math">Y</span>:
+                        <span class="badge-math"
+                            >b&#x0302;<sub>2</sub> = S<sub>xy</sub> / S<sub
+                                >yy</sub
+                            >
+                            = r &middot; (s<sub>X</sub> / s<sub>Y</sub>)</span
+                        >
+                        and
+                        <span class="badge-math"
+                            >a&#x0302;<sub>2</sub> = x&#x0304; &minus;
+                            b&#x0302;<sub>2</sub> y&#x0304;</span
+                        >.
+                    </div>
+
+                    <h3>
+                        3. Geometric Average Identity:
+                        <span class="math"
+                            >r = sgn(b<sub>1</sub>)&radic;(b<sub>1</sub>
+                            &middot; b<sub>2</sub>)</span
+                        >
+                    </h3>
+                    <div class="math-derivation">
+                        Multiplying the two regression slopes causes the
+                        marginal standard deviations to cancel identically:
+                        <br />
+                        <span class="badge-math"
+                            >b<sub>1</sub> &middot; b<sub>2</sub> = (S<sub
+                                >xy</sub
+                            >
+                            / S<sub>xx</sub>) &middot; (S<sub>xy</sub> /
+                            S<sub>yy</sub>) = S<sub>xy</sub>&sup2; / (S<sub
+                                >xx</sub
+                            >
+                            S<sub>yy</sub>) = r&sup2;</span
+                        >.
+                        <br />
+                        Because
+                        <span class="math">S<sub>xx</sub> &gt; 0</span> and
+                        <span class="math">S<sub>yy</sub> &gt; 0</span>, both
+                        <span class="math">b<sub>1</sub></span> and
+                        <span class="math">b<sub>2</sub></span> always share the
+                        exact same sign as
+                        <span class="math">S<sub>xy</sub></span> and
+                        <span class="math">r</span>. Taking the square root with
+                        that common sign yields:
+                        <br />
+                        <span class="badge-math"
+                            >r = sgn(b<sub>1</sub>) &middot; &radic;(b<sub
+                                >1</sub
+                            >
+                            &middot; b<sub>2</sub>)</span
+                        >.
+                        <br />
+                        <em>Geometric consequence:</em> When
+                        <span class="math">|r| = 1</span>,
+                        <span class="math"
+                            >b<sub>1</sub> b<sub>2</sub> = 1 &rArr; b<sub
+                                >1</sub
+                            >
+                            = 1/b<sub>2</sub></span
+                        >, so both lines collapse onto one exact line. When
+                        <span class="math">|r| &lt; 1</span>, the angle between
+                        them widens until <span class="math">r = 0</span>, where
+                        <span class="math">y&#x0302; = y&#x0304;</span> and
+                        <span class="math">x&#x0302; = x&#x0304;</span>
+                        intersect at 90&deg;.
+                    </div>
+
+                    <h3>
+                        4. Proof 1) Independence Implies Uncorrelation (and Why
+                        the Converse Fails)
+                    </h3>
+                    <div class="math-derivation">
+                        <strong>Theorem:</strong> If two random variables
+                        <span class="math">X</span> and
+                        <span class="math">Y</span> with finite variances are
+                        statistically independent (<span class="math"
+                            >X &perp; Y</span
+                        >), then they are uncorrelated (<span class="math"
+                            >Cov(X, Y) = 0</span
+                        >
+                        and <span class="math">&rho;<sub>X,Y</sub> = 0</span>).
+                        <br /><br />
+                        <strong>Proof:</strong><br />
+                        By definition of covariance and linearity of
+                        expectation:
+                        <br />
+                        <span class="badge-math"
+                            >Cov(X, Y) = <b>E</b>[(X &minus; <b>E</b>[X])(Y
+                            &minus; <b>E</b>[Y])] = <b>E</b>[XY] &minus;
+                            <b>E</b>[X]<b>E</b>[Y]</span
+                        >. <br /><br />
+                        Under independence (<span class="math">X &perp; Y</span
+                        >), the joint distribution factorizes into the product
+                        of marginals:
+                        <ul>
+                            <li>
+                                <em>Discrete case</em> (<span class="math"
+                                    >p<sub>X,Y</sub>(x, y) = p<sub>X</sub>(x)
+                                    p<sub>Y</sub>(y)</span
+                                >):
+                                <br />
+                                <span class="math"
+                                    ><b>E</b>[XY] = &sum;<sub>x</sub> &sum;<sub
+                                        >y</sub
+                                    >
+                                    x y &middot; p<sub>X</sub>(x)
+                                    p<sub>Y</sub>(y) = (&sum;<sub>x</sub> x
+                                    p<sub>X</sub>(x)) &middot; (&sum;<sub
+                                        >y</sub
+                                    >
+                                    y p<sub>Y</sub>(y)) = <b>E</b>[X]
+                                    <b>E</b>[Y]</span
+                                >.
+                            </li>
+                            <li>
+                                <em>Continuous case</em> (<span class="math"
+                                    >f<sub>X,Y</sub>(x, y) = f<sub>X</sub>(x)
+                                    f<sub>Y</sub>(y)</span
+                                >):
+                                <br />
+                                <span class="math"
+                                    ><b>E</b>[XY] = &int;<sub
+                                        >&minus;&infin;</sub
+                                    ><sup>&infin;</sup> &int;<sub
+                                        >&minus;&infin;</sub
+                                    ><sup>&infin;</sup> x y &middot;
+                                    f<sub>X</sub>(x) f<sub>Y</sub>(y) dx dy =
+                                    (&int;<sub>&minus;&infin;</sub
+                                    ><sup>&infin;</sup> x f<sub>X</sub>(x) dx)
+                                    &middot; (&int;<sub>&minus;&infin;</sub
+                                    ><sup>&infin;</sup> y f<sub>Y</sub>(y) dy) =
+                                    <b>E</b>[X] <b>E</b>[Y]</span
+                                >.
+                            </li>
+                        </ul>
+                        Substituting
+                        <span class="math"
+                            ><b>E</b>[XY] = <b>E</b>[X]<b>E</b>[Y]</span
+                        >
+                        back into the covariance identity gives:
+                        <br />
+                        <span class="badge-math"
+                            >Cov(X, Y) = <b>E</b>[X]<b>E</b>[Y] &minus;
+                            <b>E</b>[X]<b>E</b>[Y] = 0 &nbsp;&rArr;&nbsp;
+                            &rho;<sub>X,Y</sub> = Cov(X, Y) /
+                            (&sigma;<sub>X</sub>&sigma;<sub>Y</sub>) = 0</span
+                        >. &nbsp;&#x220E; <br /><br />
+                        <strong
+                            >Converse Fails in General (Counterexample — see
+                            Preset 4):</strong
+                        ><br />
+                        Uncorrelatedness does <em>not</em> imply independence.
+                        Let <span class="math">X</span> be symmetrically
+                        distributed around <span class="math">0</span> (e.g.,
+                        <span class="math"
+                            >X &isin; {&minus;3, &minus;2, &minus;1, 0, 1, 2,
+                            3}</span
+                        >
+                        equally likely) and set
+                        <span class="math">Y = X&sup2;</span>. Then
+                        <span class="math"><b>E</b>[X] = 0</span> and
+                        <span class="math"
+                            ><b>E</b>[XY] = <b>E</b>[X&sup3;] = 0</span
+                        >
+                        by odd symmetry, so
+                        <span class="math">Cov(X, Y) = 0</span> and
+                        <span class="math">r = 0</span> (strictly uncorrelated).
+                        Yet <span class="math">Y</span> is deterministically a
+                        function of <span class="math">X</span> (<span
+                            class="math"
+                            >P(Y = 0 | X = 0) = 1 &ne; P(Y = 0) = 1/7</span
+                        >), so <span class="math">X</span> and
+                        <span class="math">Y</span> are completely dependent. (A
+                        notable exception is a jointly Gaussian bivariate Normal
+                        pair, where <span class="math">&rho; = 0</span> implies
+                        independence.)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // =====================================================
+            // PRESET DATASETS
+            // =====================================================
+            const PRESETS = {
+                positive: [
+                    "CPU_Load_Pct, Power_Watts",
+                    "12, 138",
+                    "18, 149",
+                    "24, 155",
+                    "29, 171",
+                    "35, 178",
+                    "42, 194",
+                    "48, 202",
+                    "53, 219",
+                    "61, 224",
+                    "67, 238",
+                    "73, 255",
+                    "79, 259",
+                    "85, 274",
+                    "91, 283",
+                    "96, 298",
+                ].join("\n"),
+                negative: [
+                    "Patch_Coverage_Pct, Open_CVEs",
+                    "15, 44",
+                    "22, 39",
+                    "28, 38",
+                    "34, 33",
+                    "41, 31",
+                    "49, 25",
+                    "56, 26",
+                    "63, 21",
+                    "68, 17",
+                    "75, 15",
+                    "81, 11",
+                    "86, 12",
+                    "90, 7",
+                    "94, 5",
+                    "98, 3",
+                ].join("\n"),
+                uncorrelated: [
+                    "Port_Jitter_ms, Disk_Latency_ms",
+                    "1.2, 8.5",
+                    "2.1, 4.2",
+                    "3.0, 9.4",
+                    "3.8, 5.1",
+                    "4.5, 7.8",
+                    "5.2, 3.6",
+                    "6.0, 9.1",
+                    "6.7, 5.8",
+                    "7.4, 8.2",
+                    "8.1, 4.7",
+                    "8.9, 6.9",
+                    "9.6, 5.0",
+                    "10.3, 8.9",
+                    "11.0, 4.5",
+                ].join("\n"),
+                parabola: [
+                    "X_Signal, Y_Squared",
+                    "-3, 9",
+                    "-2, 4",
+                    "-1, 1",
+                    "0, 0",
+                    "1, 1",
+                    "2, 4",
+                    "3, 9",
+                ].join("\n"),
+            };
+
+            // =====================================================
+            // PARSING & OLS DUAL REGRESSION ENGINE
+            // =====================================================
+            let lastScatterBounds = null;
+            let lastData = null;
+            let lastModel = null;
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            function detectDelimiter(lines) {
+                for (const d of [",", ";", "\t"]) {
+                    if (lines.some((l) => l.includes(d))) return d;
+                }
+                return "SPACE";
+            }
+
+            function splitRow(line, delim) {
+                if (delim === "SPACE") return line.trim().split(/\s+/);
+                return line.split(delim).map((s) => s.trim());
+            }
+
+            function parseNumericDataset(rawText, hasHeader) {
+                const lines = rawText
+                    .split(/\r?\n/)
+                    .map((l) => l.trim())
+                    .filter((l) => l.length > 0 && !l.startsWith("#"));
+
+                if (lines.length === 0) {
+                    return {
+                        error: "Dataset is empty. Select a preset or enter numeric (x, y) pairs.",
+                    };
+                }
+
+                const delim = detectDelimiter(lines.slice(0, 10));
+                let varX = "X",
+                    varY = "Y",
+                    startIdx = 0;
+
+                if (hasHeader) {
+                    const hdr = splitRow(lines[0], delim);
+                    if (hdr.length >= 2) {
+                        const firstIsText =
+                            !Number.isFinite(Number(hdr[0])) ||
+                            !Number.isFinite(Number(hdr[1]));
+                        if (firstIsText || lines.length > 1) {
+                            varX = hdr[0] || "X";
+                            varY = hdr[1] || "Y";
+                            startIdx = 1;
+                        }
+                    }
+                }
+
+                const points = [];
+                let skipped = 0;
+                for (let i = startIdx; i < lines.length; i++) {
+                    const cols = splitRow(lines[i], delim);
+                    if (cols.length < 2) {
+                        skipped++;
+                        continue;
+                    }
+                    const xv = Number(cols[0]);
+                    const yv = Number(cols[1]);
+                    if (!Number.isFinite(xv) || !Number.isFinite(yv)) {
+                        skipped++;
+                        continue;
+                    }
+                    points.push({ x: xv, y: yv });
+                }
+
+                if (points.length < 2) {
+                    return {
+                        error: "At least 2 valid numeric (x, y) pairs are required to compute correlation and regression.",
+                    };
+                }
+
+                return { varX, varY, points, n: points.length, skipped };
+            }
+
+            function computeRegressionModel(points) {
+                const n = points.length;
+                let sumX = 0,
+                    sumY = 0;
+                for (const p of points) {
+                    sumX += p.x;
+                    sumY += p.y;
+                }
+                const meanX = sumX / n;
+                const meanY = sumY / n;
+
+                let Sxx = 0,
+                    Syy = 0,
+                    Sxy = 0;
+                for (const p of points) {
+                    const dx = p.x - meanX;
+                    const dy = p.y - meanY;
+                    Sxx += dx * dx;
+                    Syy += dy * dy;
+                    Sxy += dx * dy;
+                }
+
+                if (Sxx <= 1e-14 || Syy <= 1e-14) {
+                    return {
+                        error: "Variance of X or Y is zero (all values identical along an axis), so regression slopes and r are undefined.",
+                    };
+                }
+
+                const sx = Math.sqrt(Sxx / (n - 1));
+                const sy = Math.sqrt(Syy / (n - 1));
+                const covXY = Sxy / (n - 1);
+
+                const r = Math.max(-1, Math.min(1, Sxy / Math.sqrt(Sxx * Syy)));
+                const r2 = r * r;
+
+                // Line 1: Y on X => y_hat = a1 + b1 * x
+                const b1 = Sxy / Sxx;
+                const a1 = meanY - b1 * meanX;
+
+                // Line 2: X on Y => x_hat = a2 + b2 * y
+                const b2 = Sxy / Syy;
+                const a2 = meanX - b2 * meanY;
+
+                // Geometric mean verification
+                const prodB = b1 * b2;
+                const signB1 = Math.abs(b1) < 1e-13 ? 0 : b1 > 0 ? 1 : -1;
+                const geomMean = signB1 * Math.sqrt(Math.max(0, prodB));
+                const diffGeom = Math.abs(r - geomMean);
+
+                // Residuals
+                let rssY = 0,
+                    rssX = 0;
+                const rows = points.map((p, idx) => {
+                    const yHat = a1 + b1 * p.x;
+                    const resY = p.y - yHat;
+                    const xHat = a2 + b2 * p.y;
+                    const resX = p.x - xHat;
+                    rssY += resY * resY;
+                    rssX += resX * resX;
+                    return {
+                        idx: idx + 1,
+                        x: p.x,
+                        y: p.y,
+                        yHat,
+                        resY,
+                        xHat,
+                        resX,
+                    };
+                });
+
+                return {
+                    n,
+                    meanX,
+                    meanY,
+                    Sxx,
+                    Syy,
+                    Sxy,
+                    sx,
+                    sy,
+                    covXY,
+                    r,
+                    r2,
+                    a1,
+                    b1,
+                    a2,
+                    b2,
+                    prodB,
+                    geomMean,
+                    diffGeom,
+                    rssY,
+                    rssX,
+                    rows,
+                };
+            }
+
+            // =====================================================
+            // UI & TABLE UPDATES
+            // =====================================================
+            function formatSignTerm(val, sym) {
+                const sign = val >= 0 ? "+" : "&minus;";
+                return `${sign} ${Math.abs(val).toFixed(4)}${sym}`;
+            }
+
+            function updateUI() {
+                const rawText = document.getElementById("rawInput").value;
+                const hasHeader = document.getElementById("chkHeader").checked;
+                const parsed = parseNumericDataset(rawText, hasHeader);
+
+                const metaEl = document.getElementById("parseMeta");
+                const statusEl = document.getElementById("statusBox");
+
+                if (parsed.error) {
+                    metaEl.innerHTML = `<span class="sub-pill" style="background:#fef2f2; color:#b91c1c; border-color:#fecaca;">Parse Error</span>`;
+                    statusEl.className = "error-box";
+                    statusEl.innerHTML = `<strong>Input Error:</strong> ${escapeHtml(parsed.error)}`;
+                    clearDisplays();
+                    return;
+                }
+
+                let pills = `<span class="sub-pill">Variables: <strong>${escapeHtml(parsed.varX)}</strong> (X) &amp; <strong>${escapeHtml(parsed.varY)}</strong> (Y)</span>`;
+                pills += `<span class="sub-pill">n = ${parsed.n}</span>`;
+                if (parsed.skipped > 0) {
+                    pills += `<span class="sub-pill" style="background:#fffbeb; color:#92400e;">Skipped ${parsed.skipped} non-numeric row(s)</span>`;
+                }
+                metaEl.innerHTML = pills;
+
+                const model = computeRegressionModel(parsed.points);
+                if (model.error) {
+                    statusEl.className = "error-box";
+                    statusEl.innerHTML = `<strong>Degenerate Dataset:</strong> ${escapeHtml(model.error)}`;
+                    clearDisplays();
+                    return;
+                }
+
+                lastData = parsed;
+                lastModel = model;
+
+                // KPI Cards
+                document.getElementById("kpiCentroid").innerText =
+                    `(${model.meanX.toFixed(2)}, ${model.meanY.toFixed(2)})`;
+                document.getElementById("kpiSampleN").innerText =
+                    `n = ${model.n} pairs`;
+                document.getElementById("kpiR").innerText = model.r.toFixed(5);
+                document.getElementById("kpiR2").innerText =
+                    `R² = ${(model.r2 * 100).toFixed(2)}% variance explained`;
+
+                const eq1 = `y&#x0302; = ${model.a1.toFixed(3)} ${model.b1 >= 0 ? "+" : "&minus;"} ${Math.abs(model.b1).toFixed(4)}x`;
+                const eq2 = `x&#x0302; = ${model.a2.toFixed(3)} ${model.b2 >= 0 ? "+" : "&minus;"} ${Math.abs(model.b2).toFixed(4)}y`;
+                document.getElementById("kpiLine1").innerHTML = eq1;
+                document.getElementById("kpiLine1Sub").innerText =
+                    `Vertical RSS = ${model.rssY.toFixed(3)}`;
+                document.getElementById("kpiLine2").innerHTML = eq2;
+                document.getElementById("kpiLine2Sub").innerText =
+                    `Horizontal RSS = ${model.rssX.toFixed(3)}`;
+
+                // Verification Summary Banner
+                statusEl.className = "verify-box";
+                const absR = Math.abs(model.r);
+                const strengthDesc =
+                    absR < 0.1
+                        ? "virtually no linear correlation"
+                        : absR < 0.4
+                          ? "weak linear correlation"
+                          : absR < 0.7
+                            ? "moderate linear correlation"
+                            : "strong linear correlation";
+                const dirDesc =
+                    absR < 1e-6
+                        ? "zero slope"
+                        : model.r > 0
+                          ? "positive"
+                          : "negative";
+
+                statusEl.innerHTML = `
+      <strong>Geometric Mean Identity Verified:</strong>
+      The slope of <span class="math">Y</span> on <span class="math">X</span> is <span class="math">b<sub>1</sub> = ${model.b1.toFixed(6)}</span>,
+      and the slope of <span class="math">X</span> on <span class="math">Y</span> is <span class="math">b<sub>2</sub> = ${model.b2.toFixed(6)}</span>.
+      Their signed geometric average <span class="math">sgn(b<sub>1</sub>)&radic;(b<sub>1</sub> &middot; b<sub>2</sub>) = ${model.geomMean.toFixed(6)}</span>
+      matches Pearson’s <span class="math">r = ${model.r.toFixed(6)}</span>
+      (discrepancy <span class="math">|&Delta;| = ${model.diffGeom.toExponential(2)}</span>).
+      The dataset exhibits <strong>${strengthDesc}</strong> (${dirDesc} direction).
+    `;
+
+                // Moments Table
+                document.getElementById("tbodyMoments").innerHTML = `
+      <tr><td>Mean of ${escapeHtml(parsed.varX)} (x&#x0304;)</td><td>&sum;x<sub>i</sub> / n</td><td>${model.meanX.toFixed(4)}</td></tr>
+      <tr><td>Mean of ${escapeHtml(parsed.varY)} (y&#x0304;)</td><td>&sum;y<sub>i</sub> / n</td><td>${model.meanY.toFixed(4)}</td></tr>
+      <tr><td>S<sub>xx</sub></td><td>&sum;(x<sub>i</sub> &minus; x&#x0304;)&sup2;</td><td>${model.Sxx.toFixed(4)}</td></tr>
+      <tr><td>S<sub>yy</sub></td><td>&sum;(y<sub>i</sub> &minus; y&#x0304;)&sup2;</td><td>${model.Syy.toFixed(4)}</td></tr>
+      <tr><td>S<sub>xy</sub></td><td>&sum;(x<sub>i</sub> &minus; x&#x0304;)(y<sub>i</sub> &minus; y&#x0304;)</td><td>${model.Sxy.toFixed(4)}</td></tr>
+      <tr><td>Sample SD (s<sub>X</sub>, s<sub>Y</sub>)</td><td>&radic;[S / (n &minus; 1)]</td><td>${model.sx.toFixed(4)}, ${model.sy.toFixed(4)}</td></tr>
+      <tr><td>Sample Covariance</td><td>S<sub>xy</sub> / (n &minus; 1)</td><td>${model.covXY.toFixed(4)}</td></tr>
+    `;
+
+                // Geometric Verification Table
+                document.getElementById("tbodyGeom").innerHTML = `
+      <tr><td>Slope b<sub>1</sub> (Y on X)</td><td>S<sub>xy</sub> / S<sub>xx</sub></td><td>${model.b1.toFixed(6)}</td></tr>
+      <tr><td>Intercept a<sub>1</sub> (Y on X)</td><td>y&#x0304; &minus; b<sub>1</sub>x&#x0304;</td><td>${model.a1.toFixed(6)}</td></tr>
+      <tr><td>Slope b<sub>2</sub> (X on Y)</td><td>S<sub>xy</sub> / S<sub>yy</sub></td><td>${model.b2.toFixed(6)}</td></tr>
+      <tr><td>Intercept a<sub>2</sub> (X on Y)</td><td>x&#x0304; &minus; b<sub>2</sub>y&#x0304;</td><td>${model.a2.toFixed(6)}</td></tr>
+      <tr><td>Product (b<sub>1</sub> &middot; b<sub>2</sub>)</td><td>r&sup2;</td><td>${model.prodB.toFixed(6)}</td></tr>
+      <tr><td>Signed Geometric Mean</td><td>sgn(b<sub>1</sub>)&radic;(b<sub>1</sub> &middot; b<sub>2</sub>)</td><td><strong>${model.geomMean.toFixed(6)}</strong></td></tr>
+      <tr><td>Direct Pearson r</td><td>S<sub>xy</sub> / &radic;(S<sub>xx</sub> S<sub>yy</sub>)</td><td><strong>${model.r.toFixed(6)}</strong></td></tr>
+    `;
+
+                // Points & Residuals Table
+                document.getElementById("thX").innerText =
+                    parsed.varX + " (xᵢ)";
+                document.getElementById("thY").innerText =
+                    parsed.varY + " (yᵢ)";
+                const tbodyPts = document.getElementById("tbodyPoints");
+                tbodyPts.innerHTML = model.rows
+                    .map(
+                        (row) => `
+      <tr>
+        <td>${row.idx}</td>
+        <td>${row.x.toFixed(3)}</td>
+        <td>${row.y.toFixed(3)}</td>
+        <td>${row.yHat.toFixed(3)}</td>
+        <td>${row.resY >= 0 ? "+" : ""}${row.resY.toFixed(3)}</td>
+        <td>${row.xHat.toFixed(3)}</td>
+        <td>${row.resX >= 0 ? "+" : ""}${row.resX.toFixed(3)}</td>
+      </tr>
+    `,
+                    )
+                    .join("");
+
+                drawScatterCanvas(parsed, model);
+                drawStandardizedCanvas(parsed, model);
+            }
+
+            function clearDisplays() {
+                document.getElementById("tbodyMoments").innerHTML = "";
+                document.getElementById("tbodyGeom").innerHTML = "";
+                document.getElementById("tbodyPoints").innerHTML = "";
+                ["cvsScatter", "cvsStd"].forEach((id) => {
+                    const cvs = document.getElementById(id);
+                    cvs.getContext("2d").clearRect(0, 0, cvs.width, cvs.height);
+                });
+                lastScatterBounds = null;
+            }
+
+            // =====================================================
+            // CANVAS 1: SCATTER PLOT WITH BOTH REGRESSION LINES
+            // =====================================================
+            function drawScatterCanvas(parsed, model) {
+                const cvs = document.getElementById("cvsScatter");
+                const ctx = cvs.getContext("2d");
+                const w = cvs.width,
+                    h = cvs.height;
+                ctx.clearRect(0, 0, w, h);
+
+                const padL = 56,
+                    padR = 24,
+                    padT = 22,
+                    padB = 42;
+                const plotW = w - padL - padR;
+                const plotH = h - padT - padB;
+
+                let minX = Infinity,
+                    maxX = -Infinity,
+                    minY = Infinity,
+                    maxY = -Infinity;
+                for (const p of parsed.points) {
+                    if (p.x < minX) minX = p.x;
+                    if (p.x > maxX) maxX = p.x;
+                    if (p.y < minY) minY = p.y;
+                    if (p.y > maxY) maxY = p.y;
+                }
+                const spanX = Math.max(maxX - minX, 1e-6);
+                const spanY = Math.max(maxY - minY, 1e-6);
+                const xLo = minX - 0.12 * spanX,
+                    xHi = maxX + 0.12 * spanX;
+                const yLo = minY - 0.14 * spanY,
+                    yHi = maxY + 0.14 * spanY;
+
+                lastScatterBounds = {
+                    padL,
+                    padR,
+                    padT,
+                    padB,
+                    plotW,
+                    plotH,
+                    xLo,
+                    xHi,
+                    yLo,
+                    yHi,
+                };
+
+                const toPxX = (x) => padL + ((x - xLo) / (xHi - xLo)) * plotW;
+                const toPxY = (y) =>
+                    padT + plotH - ((y - yLo) / (yHi - yLo)) * plotH;
+
+                // Subtle grid
+                ctx.strokeStyle = "#f1f5f9";
+                ctx.lineWidth = 1;
+                for (let g = 0; g <= 4; g++) {
+                    const gx = padL + (g / 4) * plotW;
+                    const gy = padT + (g / 4) * plotH;
+                    ctx.beginPath();
+                    ctx.moveTo(gx, padT);
+                    ctx.lineTo(gx, padT + plotH);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(padL, gy);
+                    ctx.lineTo(padL + plotW, gy);
+                    ctx.stroke();
+                }
+
+                const showYLine =
+                    document.getElementById("chkShowYLine").checked;
+                const showXLine =
+                    document.getElementById("chkShowXLine").checked;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(padL, padT, plotW, plotH);
+                ctx.clip();
+
+                // Vertical residuals (Y on X)
+                if (showYLine) {
+                    ctx.strokeStyle = "rgba(37, 99, 235, 0.35)";
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([3, 3]);
+                    for (const r of model.rows) {
+                        ctx.beginPath();
+                        ctx.moveTo(toPxX(r.x), toPxY(r.y));
+                        ctx.lineTo(toPxX(r.x), toPxY(r.yHat));
+                        ctx.stroke();
+                    }
+                    ctx.setLineDash([]);
+                }
+
+                // Horizontal residuals (X on Y)
+                if (showXLine) {
+                    ctx.strokeStyle = "rgba(220, 38, 38, 0.35)";
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([3, 3]);
+                    for (const r of model.rows) {
+                        ctx.beginPath();
+                        ctx.moveTo(toPxX(r.x), toPxY(r.y));
+                        ctx.lineTo(toPxX(r.xHat), toPxY(r.y));
+                        ctx.stroke();
+                    }
+                    ctx.setLineDash([]);
+                }
+
+                // Line 1: Y on X -> y = a1 + b1 * x
+                if (showYLine) {
+                    ctx.strokeStyle = "#2563eb";
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(toPxX(xLo), toPxY(model.a1 + model.b1 * xLo));
+                    ctx.lineTo(toPxX(xHi), toPxY(model.a1 + model.b1 * xHi));
+                    ctx.stroke();
+                }
+
+                // Line 2: X on Y -> x = a2 + b2 * y (evaluated directly at yLo and yHi; handles b2=0 vertically!)
+                if (showXLine) {
+                    ctx.strokeStyle = "#dc2626";
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(toPxX(model.a2 + model.b2 * yLo), toPxY(yLo));
+                    ctx.lineTo(toPxX(model.a2 + model.b2 * yHi), toPxY(yHi));
+                    ctx.stroke();
+                }
+
+                // Data points
+                for (const p of parsed.points) {
+                    ctx.fillStyle = "#1e293b";
+                    ctx.beginPath();
+                    ctx.arc(toPxX(p.x), toPxY(p.y), 4.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+
+                // Centroid (xbar, ybar)
+                const cx = toPxX(model.meanX),
+                    cy = toPxY(model.meanY);
+                ctx.fillStyle = "#10b981";
+                ctx.beginPath();
+                ctx.arc(cx, cy, 6.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = "#064e3b";
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                ctx.restore();
+
+                // Axes & Ticks
+                ctx.strokeStyle = "#64748b";
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(padL, padT);
+                ctx.lineTo(padL, padT + plotH);
+                ctx.lineTo(padL + plotW, padT + plotH);
+                ctx.stroke();
+
+                ctx.fillStyle = "#475569";
+                ctx.font = "11px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "top";
+                for (let t = 0; t <= 4; t++) {
+                    const xv = xLo + (t / 4) * (xHi - xLo);
+                    ctx.fillText(xv.toFixed(1), toPxX(xv), padT + plotH + 6);
+                }
+                ctx.font = "600 12px sans-serif";
+                ctx.fillText(parsed.varX, padL + plotW / 2, padT + plotH + 22);
+
+                ctx.font = "11px sans-serif";
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                for (let t = 0; t <= 4; t++) {
+                    const yv = yLo + (t / 4) * (yHi - yLo);
+                    ctx.fillText(yv.toFixed(1), padL - 6, toPxY(yv));
+                }
+
+                ctx.save();
+                ctx.translate(15, padT + plotH / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.font = "600 12px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(parsed.varY, 0, 0);
+                ctx.restore();
+            }
+
+            // =====================================================
+            // CANVAS 2: STANDARDIZED SPACE (Zx, Zy)
+            // =====================================================
+            function drawStandardizedCanvas(parsed, model) {
+                const cvs = document.getElementById("cvsStd");
+                const ctx = cvs.getContext("2d");
+                const w = cvs.width,
+                    h = cvs.height;
+                ctx.clearRect(0, 0, w, h);
+
+                const padL = 52,
+                    padR = 24,
+                    padT = 22,
+                    padB = 42;
+                const plotW = w - padL - padR;
+                const plotH = h - padT - padB;
+
+                const zPts = parsed.points.map((p) => ({
+                    zx: (p.x - model.meanX) / model.sx,
+                    zy: (p.y - model.meanY) / model.sy,
+                }));
+                let maxAbs = 2.5;
+                for (const zp of zPts) {
+                    maxAbs = Math.max(
+                        maxAbs,
+                        Math.abs(zp.zx) * 1.15,
+                        Math.abs(zp.zy) * 1.15,
+                    );
+                }
+                const lim = Math.min(5.0, Math.ceil(maxAbs * 2) / 2);
+
+                const toPxX = (z) => padL + ((z + lim) / (2 * lim)) * plotW;
+                const toPxY = (z) =>
+                    padT + plotH - ((z + lim) / (2 * lim)) * plotH;
+
+                // Crosshairs at (0, 0)
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(toPxX(0), padT);
+                ctx.lineTo(toPxX(0), padT + plotH);
+                ctx.moveTo(padL, toPxY(0));
+                ctx.lineTo(padL + plotW, toPxY(0));
+                ctx.stroke();
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(padL, padT, plotW, plotH);
+                ctx.clip();
+
+                // Identity diagonal z_y = +/- z_x reference
+                ctx.strokeStyle = "#94a3b8";
+                ctx.lineWidth = 1.2;
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath();
+                if (model.r >= 0) {
+                    ctx.moveTo(toPxX(-lim), toPxY(-lim));
+                    ctx.lineTo(toPxX(lim), toPxY(lim));
+                } else {
+                    ctx.moveTo(toPxX(-lim), toPxY(lim));
+                    ctx.lineTo(toPxX(lim), toPxY(-lim));
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Standardized Line 1: z_y = r * z_x
+                ctx.strokeStyle = "#2563eb";
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.moveTo(toPxX(-lim), toPxY(model.r * -lim));
+                ctx.lineTo(toPxX(lim), toPxY(model.r * lim));
+                ctx.stroke();
+
+                // Standardized Line 2: z_x = r * z_y
+                ctx.strokeStyle = "#dc2626";
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.moveTo(toPxX(model.r * -lim), toPxY(-lim));
+                ctx.lineTo(toPxX(model.r * lim), toPxY(lim));
+                ctx.stroke();
+
+                // Standardized points
+                for (const zp of zPts) {
+                    ctx.fillStyle = "#334155";
+                    ctx.beginPath();
+                    ctx.arc(toPxX(zp.zx), toPxY(zp.zy), 3.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+
+                // Frame & labels
+                ctx.strokeStyle = "#64748b";
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(padL, padT);
+                ctx.lineTo(padL, padT + plotH);
+                ctx.lineTo(padL + plotW, padT + plotH);
+                ctx.stroke();
+
+                ctx.fillStyle = "#475569";
+                ctx.font = "11px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "top";
+                ctx.fillText(
+                    `-${lim.toFixed(1)}`,
+                    toPxX(-lim),
+                    padT + plotH + 6,
+                );
+                ctx.fillText("0", toPxX(0), padT + plotH + 6);
+                ctx.fillText(
+                    `+${lim.toFixed(1)}`,
+                    toPxX(lim),
+                    padT + plotH + 6,
+                );
+                ctx.font = "600 12px sans-serif";
+                ctx.fillText(
+                    "Standardized zₓ",
+                    padL + plotW / 2,
+                    padT + plotH + 22,
+                );
+
+                ctx.font = "11px sans-serif";
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                ctx.fillText(`+${lim.toFixed(1)}`, padL - 6, toPxY(lim));
+                ctx.fillText("0", padL - 6, toPxY(0));
+                ctx.fillText(`-${lim.toFixed(1)}`, padL - 6, toPxY(-lim));
+
+                ctx.save();
+                ctx.translate(15, padT + plotH / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.font = "600 12px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("Standardized zᵧ", 0, 0);
+                ctx.restore();
+            }
+
+            // =====================================================
+            // LISTENERS & INTERACTIVE CLICK-TO-ADD POINT
+            // =====================================================
+            document
+                .getElementById("presetSelect")
+                .addEventListener("change", (e) => {
+                    document.getElementById("chkHeader").checked = true;
+                    document.getElementById("rawInput").value =
+                        PRESETS[e.target.value];
+                    updateUI();
+                });
+
+            document
+                .getElementById("btnCompute")
+                .addEventListener("click", updateUI);
+
+            document
+                .getElementById("btnReset")
+                .addEventListener("click", () => {
+                    const key = document.getElementById("presetSelect").value;
+                    document.getElementById("chkHeader").checked = true;
+                    document.getElementById("rawInput").value = PRESETS[key];
+                    updateUI();
+                });
+
+            document.getElementById("btnUndo").addEventListener("click", () => {
+                const lines = document
+                    .getElementById("rawInput")
+                    .value.split(/\r?\n/);
+                while (
+                    lines.length > 0 &&
+                    lines[lines.length - 1].trim() === ""
+                )
+                    lines.pop();
+                if (lines.length > 1) {
+                    lines.pop();
+                    document.getElementById("rawInput").value =
+                        lines.join("\n");
+                    updateUI();
+                }
+            });
+
+            ["chkHeader", "chkShowYLine", "chkShowXLine"].forEach((id) => {
+                document
+                    .getElementById(id)
+                    .addEventListener("change", updateUI);
+            });
+
+            document
+                .getElementById("fileUpload")
+                .addEventListener("change", (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        document.getElementById("rawInput").value =
+                            ev.target.result;
+                        updateUI();
+                    };
+                    reader.readAsText(file);
+                });
+
+            document
+                .getElementById("cvsScatter")
+                .addEventListener("click", (e) => {
+                    if (!lastScatterBounds) return;
+                    const cvs = e.currentTarget;
+                    const rect = cvs.getBoundingClientRect();
+                    const px =
+                        (e.clientX - rect.left) * (cvs.width / rect.width);
+                    const py =
+                        (e.clientY - rect.top) * (cvs.height / rect.height);
+
+                    const b = lastScatterBounds;
+                    if (
+                        px < b.padL ||
+                        px > b.padL + b.plotW ||
+                        py < b.padT ||
+                        py > b.padT + b.plotH
+                    )
+                        return;
+
+                    const xVal =
+                        b.xLo + ((px - b.padL) / b.plotW) * (b.xHi - b.xLo);
+                    const yVal =
+                        b.yHi - ((py - b.padT) / b.plotH) * (b.yHi - b.yLo);
+
+                    const editor = document.getElementById("rawInput");
+                    const prefix =
+                        editor.value.trim().length > 0 &&
+                        !editor.value.endsWith("\n")
+                            ? "\n"
+                            : "";
+                    editor.value += `${prefix}${xVal.toFixed(2)}, ${yVal.toFixed(2)}`;
+                    updateUI();
+                });
+
+            // Initial load
+            document.getElementById("rawInput").value = PRESETS.positive;
+            updateUI();
+        </script>
+    </body>
+</html>
