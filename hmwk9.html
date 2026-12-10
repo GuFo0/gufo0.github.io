@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HMWK 9 — Poisson Process &amp; Parabolic Regression</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .dataset-editor {
+      font-family: "Fira Code", "Consolas", monospace;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      min-height: 185px;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      font-size: 0.9rem;
+      margin: 6px 0;
+      cursor: pointer;
+    }
+    .inline-check input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    .canvas-box {
+      text-align: center;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .status-banner {
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-top: 14px;
+      font-size: 0.94rem;
+      line-height: 1.65;
+      border: 1px solid var(--border);
+      background: #eff6ff;
+      border-color: #93c5fd;
+      border-left: 5px solid var(--primary);
+    }
+    .status-banner.match {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      border-left: 5px solid var(--green);
+    }
+    .status-banner.error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      border-left: 5px solid var(--red);
+      color: #7f1d1d;
+    }
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin-top: 12px;
+    }
+    .comp-table th, .comp-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    .comp-table th:first-child, .comp-table td:first-child {
+      text-align: left;
+      font-weight: 600;
+    }
+    .sub-pill {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 3px 9px;
+      border-radius: 14px;
+      margin-right: 6px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <a href="index.html" class="nav-back">&larr; Back to Portfolio Index</a>
+
+  <header>
+    <h1>HMWK 9 — Poisson Processes &amp; Parabolic Regression</h1>
+    <p>
+      <strong>Exercise 1:</strong> Simulation of a homogeneous Poisson process with rate <span class="math">&lambda;</span>,
+      empirical vs. theoretical distributions of interarrival and arrival times, and formal theoretical proofs.
+      <br>
+      <strong>Exercise 2:</strong> Least-squares regression using a parabola (<span class="math">y&#x0302; = a + bx + cx&sup2;</span>),
+      analysis of the coefficient of determination (<span class="math">R&sup2;</span>), differences from the linear case,
+      and exact conditions under which <span class="math">R&sup2; = r&sup2;</span>.
+    </p>
+  </header>
+
+  <!-- ===================================================== -->
+  <!-- EXERCISE 1: POISSON PROCESS SIMULATOR & PROOFS        -->
+  <!-- ===================================================== -->
+  <div class="card">
+    <h2>Exercise 1 — Poisson Process Simulation, Distributions &amp; Proofs</h2>
+    <p>
+      We simulate <span class="math">M</span> independent trajectories of a Poisson process <span class="math">{N(t), t &ge; 0}</span>
+      with rate <span class="math">&lambda;</span> by drawing uncensored interarrival times <span class="math">T<sub>i</sub></span>
+      and computing arrival times <span class="math">S<sub>k</sub> = &sum;<sub>i=1</sub><sup>k</sup> T<sub>i</sub></span>.
+    </p>
+
+    <div class="grid-2">
+      <div>
+        <div class="control-group">
+          <label for="sliderLam">Arrival Rate (<span class="math">&lambda;</span> events/unit time): <strong id="lblLam">2.00</strong></label>
+          <input type="range" id="sliderLam" min="0.5" max="5.0" step="0.25" value="2.0">
+        </div>
+        <div class="control-group">
+          <label for="sliderOrderK">Target Arrival Order (<span class="math">k</span> for <span class="math">S<sub>k</sub></span>): <strong id="lblOrderK">4</strong></label>
+          <input type="range" id="sliderOrderK" min="1" max="12" step="1" value="4">
+        </div>
+      </div>
+
+      <div>
+        <div class="control-group">
+          <label for="sliderHorizonT">Observation Horizon (<span class="math">T</span> for <span class="math">N(t)</span>): <strong id="lblHorizonT">5</strong></label>
+          <input type="range" id="sliderHorizonT" min="2" max="15" step="1" value="5">
+        </div>
+        <div class="control-group">
+          <label for="sliderRunsM">Simulated Realizations (<span class="math">M</span>): <strong id="lblRunsM">2000</strong></label>
+          <input type="range" id="sliderRunsM" min="400" max="5000" step="200" value="2000">
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-group" style="margin-top:2px; margin-bottom:14px;">
+      <button id="btnSimPoisson">Simulate Poisson Process</button>
+    </div>
+
+    <!-- Exercise 1 KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Interarrival Mean (<span class="math">T&#x0304;</span> vs. <span class="math">1/&lambda;</span>)</div>
+        <div class="kpi-val" id="kpiInterMean">--</div>
+        <div class="cell-sub" id="kpiInterSD">SD: -- vs. Theo: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span class="math">k</span>-th Arrival Mean (<span class="math">S&#x0304;<sub>k</sub></span> vs. <span class="math">k/&lambda;</span>)</div>
+        <div class="kpi-val" id="kpiArrMean">--</div>
+        <div class="cell-sub" id="kpiArrSD">SD: -- vs. Theo: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Empirical Count <span class="math">N(T)</span> Mean &amp; Var</div>
+        <div class="kpi-val" id="kpiCountMean">--</div>
+        <div class="cell-sub" id="kpiCountTheo">Theoretical &lambda;T = --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">CDF Max Error (<span class="math">sup |F&#x0302; &minus; F|</span>)</div>
+        <div class="kpi-val" id="kpiKS">--</div>
+        <div class="cell-sub" id="kpiKSArr">Arrival S<sub>k</sub> CDF error: --</div>
+      </div>
+    </div>
+
+    <!-- Row 1 Canvases: Counting Paths & Empirical vs Theoretical CDFs -->
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Sample Counting Paths <span class="math">N(t)</span> on <span class="math">[0, T]</span></h3>
+        <canvas id="cvsPaths" width="560" height="275"></canvas>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> Sample Paths <span class="math">N(t)</span></span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0f172a;"></span> Theoretical Mean <span class="math">&lambda;t</span></span>
+        </div>
+      </div>
+
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Empirical vs. Theoretical CDFs (<span class="math">T<sub>i</sub></span> &amp; <span class="math">S<sub>k</sub></span>)</h3>
+        <canvas id="cvsPoissonCDF" width="560" height="275"></canvas>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> <span class="math">T<sub>i</sub></span> Empirical vs. Exp(<span class="math">&lambda;</span>)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#10b981;"></span> <span class="math">S<sub>k</sub></span> Empirical vs. Erlang(<span class="math">k, &lambda;</span>)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2 Canvases: Density Histograms -->
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Interarrival Times <span class="math">T<sub>i</sub></span>: Histogram vs. <span class="math">Exp(&lambda;)</span> PDF</h3>
+        <canvas id="cvsInterHist" width="560" height="275"></canvas>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:8px; margin-bottom:0;">
+          Theoretical PDF: <span class="badge-math">f<sub>T</sub>(t) = &lambda; e<sup>&minus;&lambda;t</sup></span> (<span class="math">t &ge; 0</span>).
+        </p>
+      </div>
+
+      <div class="canvas-box">
+        <h3 style="margin-top:0;"><span class="math">k</span>-th Arrival Time <span class="math">S<sub>k</sub></span>: Histogram vs. <span class="math">Erlang(k, &lambda;)</span> PDF</h3>
+        <canvas id="cvsArrHist" width="560" height="275"></canvas>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:8px; margin-bottom:0;">
+          Theoretical PDF: <span class="badge-math">f<sub>S<sub>k</sub></sub>(t) = &lambda;<sup>k</sup> t<sup>k&minus;1</sup> e<sup>&minus;&lambda;t</sup> / (k&minus;1)!</span> (<span class="math">t &gt; 0</span>).
+        </p>
+      </div>
+    </div>
+
+    <!-- Exercise 1 Theoretical Proofs -->
+    <h3 style="margin-top:24px;">Theoretical Proofs for Exercise 1</h3>
+    <div style="font-size:0.96rem; color:#334155; line-height:1.72;">
+      <p>
+        Let <span class="math">{N(t), t &ge; 0}</span> be a homogeneous Poisson process with rate <span class="math">&lambda; &gt; 0</span>:
+        <span class="math">N(0) = 0</span>, increments are independent and stationary, and
+        <span class="badge-math">P(N(t) = m) = (&lambda;t)<sup>m</sup> e<sup>&minus;&lambda;t</sup> / m!</span> for <span class="math">m = 0, 1, 2, &dots;</span>
+      </p>
+
+      <div class="math-derivation">
+        <strong>Proof 1 — Interarrival Times <span class="math">T<sub>1</sub>, T<sub>2</sub>, &dots;</span> are i.i.d. <span class="math">Exponential(&lambda;)</span>:</strong><br>
+        <strong>(a) First waiting time <span class="math">T<sub>1</sub></span>:</strong>
+        The event <span class="math">{T<sub>1</sub> &gt; t}</span> occurs if and only if no arrivals occur in <span class="math">[0, t]</span>:
+        <br>
+        <span class="badge-math">P(T<sub>1</sub> &gt; t) = P(N(t) = 0) = (&lambda;t)<sup>0</sup> e<sup>&minus;&lambda;t</sup> / 0! = e<sup>&minus;&lambda;t</sup></span> &nbsp;(<span class="math">t &ge; 0</span>).
+        <br>
+        Hence <span class="math">F<sub>T<sub>1</sub></sub>(t) = 1 &minus; e<sup>&minus;&lambda;t</sup></span> and <span class="math">f<sub>T<sub>1</sub></sub>(t) = &lambda;e<sup>&minus;&lambda;t</sup></span>, so <span class="math">T<sub>1</sub> ~ Exp(&lambda;)</span>.
+        <br><br>
+        <strong>(b) Subsequent interarrivals &amp; independence:</strong>
+        Conditioning on <span class="math">T<sub>1</sub> = s</span>, the event <span class="math">{T<sub>2</sub> &gt; t}</span> means no arrivals occur in <span class="math">(s, s + t]</span>:
+        <br>
+        <span class="math">P(T<sub>2</sub> &gt; t | T<sub>1</sub> = s) = P(N(s + t) &minus; N(s) = 0 | T<sub>1</sub> = s)</span>.
+        <br>
+        Because <span class="math">{T<sub>1</sub> = s}</span> depends only on the process history up to <span class="math">s</span>,
+        <strong>independent increments</strong> eliminate the conditioning, and <strong>stationary increments</strong> yield:
+        <br>
+        <span class="badge-math">P(T<sub>2</sub> &gt; t | T<sub>1</sub> = s) = P(N(s + t) &minus; N(s) = 0) = P(N(t) = 0) = e<sup>&minus;&lambda;t</sup></span>.
+        <br>
+        Since this conditional survival probability does not depend on <span class="math">s</span>, <span class="math">T<sub>2</sub> ~ Exp(&lambda;)</span> and <span class="math">T<sub>2</sub> &perp; T<sub>1</sub></span>.
+        Repeating inductively over <span class="math">S<sub>k&minus;1</sub> = s</span> proves <span class="math">T<sub>1</sub>, T<sub>2</sub>, &dots;</span> are i.i.d. <span class="math">Exp(&lambda;)</span>,
+        with <span class="math"><b>E</b>[T<sub>i</sub>] = 1/&lambda;</span> and <span class="math">SD(T<sub>i</sub>) = 1/&lambda;</span>. &nbsp;&#x220E;
+      </div>
+
+      <div class="math-derivation">
+        <strong>Proof 2 — Arrival Time <span class="math">S<sub>k</sub> = &sum;<sub>i=1</sub><sup>k</sup> T<sub>i</sub></span> follows <span class="math">Erlang(k, &lambda;) / Gamma(k, &lambda;)</span>:</strong><br>
+        By the fundamental duality between waiting times and counts, the <span class="math">k</span>-th arrival occurs by time <span class="math">t</span>
+        if and only if at least <span class="math">k</span> arrivals occur in <span class="math">[0, t]</span>:
+        <br>
+        <span class="badge-math">F<sub>S<sub>k</sub></sub>(t) = P(S<sub>k</sub> &le; t) = P(N(t) &ge; k) = 1 &minus; &sum;<sub>j=0</sub><sup>k&minus;1</sup> (&lambda;t)<sup>j</sup> e<sup>&minus;&lambda;t</sup> / j!</span> &nbsp;(<span class="math">t &gt; 0</span>).
+        <br><br>
+        Differentiating term-by-term with respect to <span class="math">t</span>:
+        <br>
+        <span class="math">f<sub>S<sub>k</sub></sub>(t) = &minus;&sum;<sub>j=0</sub><sup>k&minus;1</sup> [ j&lambda;<sup>j</sup> t<sup>j&minus;1</sup> e<sup>&minus;&lambda;t</sup> / j! &minus; &lambda;<sup>j+1</sup> t<sup>j</sup> e<sup>&minus;&lambda;t</sup> / j! ]</span>.
+        <br>
+        For every <span class="math">j &ge; 1</span>, the first term <span class="math">&lambda;<sup>j</sup> t<sup>j&minus;1</sup> e<sup>&minus;&lambda;t</sup> / (j&minus;1)!</span> cancels identically with the previous step’s second term, telescoping cleanly to:
+        <br>
+        <span class="badge-math">f<sub>S<sub>k</sub></sub>(t) = &lambda;<sup>k</sup> t<sup>k&minus;1</sup> e<sup>&minus;&lambda;t</sup> / (k &minus; 1)!</span> &nbsp;(<span class="math">t &gt; 0</span>).
+        <br>
+        Equivalently, since <span class="math">S<sub>k</sub> = &sum;<sub>i=1</sub><sup>k</sup> T<sub>i</sub></span> is a sum of <span class="math">k</span> i.i.d. <span class="math">Exp(&lambda;)</span> variables,
+        its MGF is <span class="math">M<sub>S<sub>k</sub></sub>(s) = [&lambda; / (&lambda; &minus; s)]<sup>k</sup></span> (<span class="math">s &lt; &lambda;</span>), confirming
+        <span class="math">S<sub>k</sub> ~ Gamma(k, rate=&lambda;)</span> with <span class="math"><b>E</b>[S<sub>k</sub>] = k/&lambda;</span> and <span class="math">SD(S<sub>k</sub>) = &radic;k / &lambda;</span>. &nbsp;&#x220E;
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- EXERCISE 2: PARABOLIC REGRESSION & R^2 ANALYSIS       -->
+  <!-- ===================================================== -->
+  <div class="card">
+    <h2>Exercise 2 — Parabolic (Quadratic) Regression &amp; <span class="math">R&sup2;</span> vs. <span class="math">r&sup2;</span></h2>
+    <p>
+      Fit the quadratic OLS parabola <span class="badge-math">y&#x0302; = a + b x + c x&sup2;</span> alongside the linear OLS line
+      <span class="badge-math">y&#x0302;<sub>lin</sub> = a<sub>lin</sub> + b<sub>lin</sub> x</span> on any bivariate numeric dataset <span class="math">(X, Y)</span>,
+      and inspect when <span class="math">R&sup2;<sub>quad</sub></span> diverges from or coincides with <span class="math">r&sup2;</span>.
+    </p>
+
+    <div class="grid-2">
+      <div>
+        <div class="control-group">
+          <label for="presetQuad">Example Datasets <span class="math">(X, Y)</span>:</label>
+          <select id="presetQuad">
+            <option value="parabola">1. Symmetric Parabola: Y = X&sup2; &minus; 4 (r&sup2; = 0, R&sup2; = 1.000)</option>
+            <option value="curved">2. Noisy Inverted-U: Thread Count (X) vs. Throughput (Y)</option>
+            <option value="linear_exact">3. Exact Linear Relation: Y = 2X + 5 (c&#x0302; = 0 &rArr; R&sup2; = r&sup2; = 1)</option>
+            <option value="odd_dev">4. Linear + Odd Deviation: c&#x0302; = 0 &rArr; R&sup2; = r&sup2; &lt; 1</option>
+          </select>
+        </div>
+
+        <label class="inline-check">
+          <input type="checkbox" id="chkHeaderQuad" checked>
+          First line is variable header (<span class="math">X, Y</span>)
+        </label>
+        <label class="inline-check">
+          <input type="checkbox" id="chkShowLin" checked>
+          Overlay Linear OLS Fit (<span class="math">y&#x0302;<sub>lin</sub></span>) for comparison
+        </label>
+
+        <div id="quadMeta" style="margin-top:8px;"></div>
+      </div>
+
+      <div>
+        <div class="control-group" style="margin-bottom:8px;">
+          <label for="rawQuad">Raw Pairs <span class="math">(x<sub>i</sub>, y<sub>i</sub>)</span> — Editable or Click Scatter Plot to Add:</label>
+          <textarea id="rawQuad" class="dataset-editor" spellcheck="false"></textarea>
+        </div>
+
+        <div class="btn-group" style="margin-top:4px;">
+          <button id="btnFitQuad" style="flex:1;">Fit Parabola &amp; Compare R&sup2;</button>
+          <button id="btnUndoQuad" type="button" class="secondary">Undo Last</button>
+          <button id="btnResetQuad" type="button" class="secondary">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exercise 2 KPIs -->
+    <div class="kpi-grid" style="margin-top:16px;">
+      <div class="kpi-card">
+        <div class="kpi-label">Parabolic OLS Model</div>
+        <div class="kpi-val" id="kpiQuadEq" style="font-size:1.05rem;">--</div>
+        <div class="cell-sub" id="kpiQuadRSS">SS<sub>res, quad</sub> = --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Quadratic <span class="math">R&sup2;<sub>quad</sub></span></div>
+        <div class="kpi-val" id="kpiR2Quad">--</div>
+        <div class="cell-sub" id="kpiR2Adj">Adjusted R&sup2;<sub>adj</sub> = --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Squared Pearson <span class="math">r&sup2; = R&sup2;<sub>lin</sub></span></div>
+        <div class="kpi-val" id="kpiR2Lin">--</div>
+        <div class="cell-sub" id="kpiPearsonR">Pearson r = --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span class="math">Corr(Y, y&#x0302;<sub>quad</sub>)&sup2;</span> Check</div>
+        <div class="kpi-val" id="kpiCorrYHat">--</div>
+        <div class="cell-sub" id="kpiR2Gap">Gain (R&sup2;<sub>quad</sub> &minus; r&sup2;): --</div>
+      </div>
+    </div>
+
+    <div id="quadVerdict" class="status-banner">Waiting for valid dataset...</div>
+
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Parabolic vs. Linear Fit (Click Plot to Add Point)</h3>
+        <canvas id="cvsQuadFit" width="560" height="310" style="cursor:crosshair;"></canvas>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> Parabola (<span class="math">a + bx + cx&sup2;</span>)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span> Linear (<span class="math">a<sub>lin</sub> + b<sub>lin</sub>x</span>)</span>
+        </div>
+      </div>
+
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Actual <span class="math">Y</span> vs. Fitted <span class="math">y&#x0302;<sub>quad</sub></span> (<span class="math">R&sup2;<sub>quad</sub> = Corr(Y, y&#x0302;)&sup2;</span>)</h3>
+        <canvas id="cvsActualFitted" width="560" height="310"></canvas>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:8px; margin-bottom:0;">
+          Points hugging the dashed <span class="math">y&#x0302; = y</span> diagonal yield <span class="math">R&sup2;<sub>quad</sub> &approx; 1</span>
+          even when <span class="math">Corr(X, Y)&sup2; = 0</span>.
+        </p>
+      </div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Model Metric</th>
+          <th>Linear OLS (<span class="math">a<sub>lin</sub> + b<sub>lin</sub>x</span>)</th>
+          <th>Parabolic OLS (<span class="math">a + bx + cx&sup2;</span>)</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyQuadComp"></tbody>
+    </table>
+
+    <!-- Exercise 2 Theoretical Analysis -->
+    <h3 style="margin-top:24px;">Theoretical Analysis for Exercise 2: <span class="math">R&sup2;</span> in Parabolic vs. Linear Regression</h3>
+    <div style="font-size:0.96rem; color:#334155; line-height:1.72;">
+
+      <div class="math-derivation">
+        <strong>1. Parabolic OLS Normal Equations:</strong><br>
+        Minimizing <span class="math">L(a, b, c) = &sum;<sub>i=1</sub><sup>n</sup> (y<sub>i</sub> &minus; a &minus; b x<sub>i</sub> &minus; c x<sub>i</sub>&sup2;)&sup2;</span>
+        via <span class="math">&part;L/&part;a = &part;L/&part;b = &part;L/&part;c = 0</span> produces the <span class="math">3 &times; 3</span> linear system:
+        <br>
+        <span class="badge-math">
+          n a + (&sum;x<sub>i</sub>) b + (&sum;x<sub>i</sub>&sup2;) c = &sum;y<sub>i</sub> &nbsp;|&nbsp;
+          (&sum;x<sub>i</sub>) a + (&sum;x<sub>i</sub>&sup2;) b + (&sum;x<sub>i</sub>&sup3;) c = &sum;x<sub>i</sub>y<sub>i</sub> &nbsp;|&nbsp;
+          (&sum;x<sub>i</sub>&sup2;) a + (&sum;x<sub>i</sub>&sup3;) b + (&sum;x<sub>i</sub><sup>4</sup>) c = &sum;x<sub>i</sub>&sup2;y<sub>i</sub>
+        </span>
+        <br>
+        which has a unique global minimum whenever <span class="math">X</span> takes at least <strong>3 distinct values</strong>.
+      </div>
+
+      <ul>
+        <li>
+          <strong>2. Definition of <span class="math">R&sup2;</span> &amp; Orthogonal Sum-of-Squares Decomposition:</strong>
+          Because the intercept <span class="math">a</span> is included, the first normal equation <span class="math">&sum;(y<sub>i</sub> &minus; y&#x0302;<sub>i</sub>) = 0</span>
+          ensures residuals are orthogonal to <span class="math">(y&#x0302;<sub>i</sub> &minus; y&#x0304;)</span>, preserving:
+          <span class="badge-math">SS<sub>tot</sub> = SS<sub>reg</sub> + SS<sub>res</sub> &nbsp;&rArr;&nbsp; R&sup2;<sub>quad</sub> = 1 &minus; (SS<sub>res</sub> / SS<sub>tot</sub>) = SS<sub>reg</sub> / SS<sub>tot</sub> &isin; [0, 1]</span>.
+        </li>
+        <li>
+          <strong>3. Key Differences Between Parabolic <span class="math">R&sup2;<sub>quad</sub></span> and Linear <span class="math">R&sup2;<sub>lin</sub> = r&sup2;</span>:</strong>
+          <ul>
+            <li><em>Captures Non-Monotonic Curvature:</em> Simple linear <span class="math">r&sup2;</span> detects only straight-line trends. A symmetric parabola such as <span class="math">Y = X&sup2; &minus; 4</span> yields <span class="math">r = 0</span> (<span class="math">r&sup2; = 0</span>) while parabolic regression achieves <span class="math">R&sup2;<sub>quad</sub> = 1.000</span>.</li>
+            <li><em>Nested Monotonicity (<span class="math">R&sup2;<sub>quad</sub> &ge; r&sup2;</span>):</em> Since lines are the subset <span class="math">c = 0</span> of parabolas, adding <span class="math">x&sup2;</span> can never increase <span class="math">SS<sub>res</sub></span>, even when the true relation is pure noise (hence Adjusted <span class="math">R&sup2;<sub>adj</sub></span> penalizes the extra degree of freedom).</li>
+            <li><em>Correlation Identity Shift:</em> In linear regression, <span class="math">R&sup2;<sub>lin</sub> = Corr(X, Y)&sup2; = r&sup2;</span>, and <span class="math">&pm;&radic;R&sup2;</span> indicates monotone direction. In parabolic regression, there is no single sign (a parabola reverses slope at vertex <span class="math">x = &minus;b/(2c)</span>), and <span class="math">R&sup2;<sub>quad</sub></span> instead equals the squared correlation between <span class="math">Y</span> and the quadratic predictions:
+            <span class="badge-math">R&sup2;<sub>quad</sub> = Corr(Y, y&#x0302;<sub>quad</sub>)&sup2;</span>.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>4. When Does <span class="math">R&sup2;<sub>quad</sub></span> Coincide with <span class="math">r&sup2;</span>?</strong>
+          Assuming non-constant <span class="math">Y</span> and at least 3 distinct <span class="math">x<sub>i</sub></span>, equality <span class="math">R&sup2;<sub>quad</sub> = r&sup2;</span>
+          holds <strong>if and only if</strong> the quadratic fit reduces to the linear fit—namely, when the fitted quadratic coefficient vanishes:
+          <span class="badge-math">c&#x0302; = 0</span>.
+          By orthogonality of OLS projections, <span class="math">c&#x0302; = 0</span> occurs precisely when the linear residuals
+          <span class="math">e<sub>lin, i</sub> = y<sub>i</sub> &minus; (a<sub>lin</sub> + b<sub>lin</sub> x<sub>i</sub>)</span> are uncorrelated with <span class="math">x<sub>i</sub>&sup2;</span>
+          (for instance: (i) exact collinear points <span class="math">y<sub>i</sub> = &alpha; + &beta;x<sub>i</sub></span> where <span class="math">R&sup2;<sub>quad</sub> = r&sup2; = 1</span>,
+          or (ii) linear trend plus strictly odd/symmetric deviations around <span class="math">x&#x0304;</span> as in Preset 4, where <span class="math">R&sup2;<sub>quad</sub> = r&sup2; &lt; 1</span>).
+          (Degenerately, if <span class="math">X</span> has at most 2 distinct values, <span class="math">X&sup2;</span> is collinear with <span class="math">1</span> and <span class="math">X</span>, yielding identical predictions.)
+        </li>
+      </ul>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // =====================================================
+  // EXERCISE 1: POISSON PROCESS SIMULATOR
+  // =====================================================
+  function logFactorial(k) {
+    let s = 0;
+    for (let i = 2; i <= k; i++) s += Math.log(i);
+    return s;
+  }
+
+  function expPdf(t, lam) {
+    return t < 0 ? 0 : lam * Math.exp(-lam * t);
+  }
+
+  function expCdf(t, lam) {
+    return t < 0 ? 0 : 1 - Math.exp(-lam * t);
+  }
+
+  function erlangPdf(t, k, lam) {
+    if (t <= 0) return k === 1 ? lam : 0;
+    const logVal = k * Math.log(lam) + (k - 1) * Math.log(t) - lam * t - logFactorial(k - 1);
+    return Math.exp(logVal);
+  }
+
+  function erlangCdf(t, k, lam) {
+    if (t <= 0) return 0;
+    const x = lam * t;
+    if (x > 700) return 1;
+    let sum = 1.0;
+    let term = 1.0;
+    for (let j = 1; j < k; j++) {
+      term *= x / j;
+      sum += term;
+    }
+    return Math.max(0, Math.min(1, 1 - Math.exp(-x) * sum));
+  }
+
+  function computeMeanSD(arr) {
+    const n = arr.length;
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += arr[i];
+    const mean = sum / n;
+    let v = 0;
+    for (let i = 0; i < n; i++) {
+      const d = arr[i] - mean;
+      v += d * d;
+    }
+    return { mean, sd: Math.sqrt(v / Math.max(1, n - 1)), varVal: v / Math.max(1, n - 1) };
+  }
+
+  function ksMaxDiff(sortedSamples, cdfFn) {
+    const n = sortedSamples.length;
+    let maxD = 0;
+    for (let i = 0; i < n; i++) {
+      const fTheo = cdfFn(sortedSamples[i]);
+      const d1 = Math.abs((i + 1) / n - fTheo);
+      const d2 = Math.abs(i / n - fTheo);
+      if (d1 > maxD) maxD = d1;
+      if (d2 > maxD) maxD = d2;
+    }
+    return maxD;
+  }
+
+  function runPoissonSim() {
+    const lam = parseFloat(document.getElementById("sliderLam").value);
+    const kTarget = parseInt(document.getElementById("sliderOrderK").value, 10);
+    const horizonT = parseFloat(document.getElementById("sliderHorizonT").value);
+    const M = parseInt(document.getElementById("sliderRunsM").value, 10);
+
+    document.getElementById("lblLam").innerText = lam.toFixed(2);
+    document.getElementById("lblOrderK").innerText = kTarget;
+    document.getElementById("lblHorizonT").innerText = horizonT;
+    document.getElementById("lblRunsM").innerText = M;
+
+    const interarrivals = new Float64Array(M); // T_1 (or uncensored T_i) from each realization
+    const arrivalsSk = new Float64Array(M);    // S_k from each realization (uncensored!)
+    const countsAtT = new Int32Array(M);
+    const samplePaths = [];
+
+    for (let m = 0; m < M; m++) {
+      let s = 0;
+      let countT = 0;
+      const pathTimes = m < 12 ? [] : null;
+      let stepIdx = 0;
+
+      // Generate until BOTH kTarget arrivals and horizonT are surpassed
+      while (stepIdx < kTarget || s <= horizonT) {
+        const u = Math.max(1e-12, 1 - Math.random());
+        const ti = -Math.log(u) / lam;
+        s += ti;
+        stepIdx++;
+
+        if (stepIdx === 1) interarrivals[m] = ti;
+        if (stepIdx === kTarget) arrivalsSk[m] = s;
+        if (s <= horizonT) {
+          countT++;
+          if (pathTimes) pathTimes.push(s);
+        }
+      }
+      countsAtT[m] = countT;
+      if (pathTimes) samplePaths.push(pathTimes);
+    }
+
+    const stInter = computeMeanSD(interarrivals);
+    const stArr = computeMeanSD(arrivalsSk);
+    const stCnt = computeMeanSD(countsAtT);
+
+    const theoInterMean = 1 / lam;
+    const theoArrMean = kTarget / lam;
+    const theoArrSD = Math.sqrt(kTarget) / lam;
+
+    const sortedInter = Array.from(interarrivals).sort((a, b) => a - b);
+    const sortedArr = Array.from(arrivalsSk).sort((a, b) => a - b);
+    const ksInter = ksMaxDiff(sortedInter, t => expCdf(t, lam));
+    const ksArr = ksMaxDiff(sortedArr, t => erlangCdf(t, kTarget, lam));
+
+    document.getElementById("kpiInterMean").innerText = `${stInter.mean.toFixed(3)} vs. ${theoInterMean.toFixed(3)}`;
+    document.getElementById("kpiInterSD").innerText = `SD: ${stInter.sd.toFixed(3)} vs. Theo: ${theoInterMean.toFixed(3)}`;
+    document.getElementById("kpiArrMean").innerText = `${stArr.mean.toFixed(3)} vs. ${theoArrMean.toFixed(3)}`;
+    document.getElementById("kpiArrSD").innerText = `SD: ${stArr.sd.toFixed(3)} vs. Theo: ${theoArrSD.toFixed(3)}`;
+    document.getElementById("kpiCountMean").innerText = `${stCnt.mean.toFixed(2)} | ${stCnt.varVal.toFixed(2)}`;
+    document.getElementById("kpiCountTheo").innerText = `Theoretical λT = ${(lam * horizonT).toFixed(2)}`;
+    document.getElementById("kpiKS").innerText = ksInter.toFixed(4);
+    document.getElementById("kpiKSArr").innerText = `Arrival S${kTarget} CDF error: ${ksArr.toFixed(4)}`;
+
+    drawPoissonPaths(samplePaths, horizonT, lam);
+    drawPoissonCDFs(sortedInter, sortedArr, lam, kTarget);
+    drawDensityHist("cvsInterHist", sortedInter, 0, 5 / lam, t => expPdf(t, lam), "#2563eb");
+    drawDensityHist("cvsArrHist", sortedArr, 0, theoArrMean + 4.2 * theoArrSD, t => erlangPdf(t, kTarget, lam), "#10b981");
+  }
+
+  function drawPoissonPaths(paths, T, lam) {
+    const cvs = document.getElementById("cvsPaths");
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 44, padR = 16, padT = 16, padB = 32;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    let maxCnt = Math.ceil(lam * T + 2.5 * Math.sqrt(lam * T));
+    for (const p of paths) if (p.length + 1 > maxCnt) maxCnt = p.length + 1;
+
+    const toX = t => padL + (t / T) * plotW;
+    const toY = c => padT + plotH - (c / maxCnt) * plotH;
+
+    // Step trajectories
+    ctx.strokeStyle = "rgba(37, 99, 235, 0.35)";
+    ctx.lineWidth = 1.4;
+    for (const times of paths) {
+      ctx.beginPath();
+      ctx.moveTo(toX(0), toY(0));
+      let curCount = 0;
+      for (const t of times) {
+        ctx.lineTo(toX(t), toY(curCount));
+        curCount++;
+        ctx.lineTo(toX(t), toY(curCount));
+      }
+      ctx.lineTo(toX(T), toY(curCount));
+      ctx.stroke();
+    }
+
+    // Theoretical Mean line lambda * t
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(0));
+    ctx.lineTo(toX(T), toY(lam * T));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Axes
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(maxCnt.toString(), padL - 6, padT + 4);
+    ctx.fillText("0", padL - 6, padT + plotH);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("0", padL, padT + plotH + 6);
+    ctx.fillText(`t = ${T}`, padL + plotW - 10, padT + plotH + 6);
+  }
+
+  function drawPoissonCDFs(sortedInter, sortedArr, lam, kTarget) {
+    const cvs = document.getElementById("cvsPoissonCDF");
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 44, padR = 16, padT = 16, padB = 32;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const xMax = Math.max(4.5 / lam, kTarget / lam + 3.2 * Math.sqrt(kTarget) / lam);
+
+    const toX = t => padL + (Math.min(t, xMax) / xMax) * plotW;
+    const toY = p => padT + plotH - p * plotH;
+
+    // Empirical CDF plotter
+    const drawEmpCDF = (arr, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const stride = Math.max(1, Math.floor(arr.length / 250));
+      for (let i = 0; i < arr.length; i += stride) {
+        const px = toX(arr[i]), py = toY((i + 1) / arr.length);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    };
+
+    const drawTheoCDF = (fn) => {
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let s = 0; s <= 180; s++) {
+        const t = (s / 180) * xMax;
+        const px = toX(t), py = toY(fn(t));
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+
+    drawEmpCDF(sortedInter, "#2563eb");
+    drawTheoCDF(t => expCdf(t, lam));
+    drawEmpCDF(sortedArr, "#10b981");
+    drawTheoCDF(t => erlangCdf(t, kTarget, lam));
+
+    // Axes
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText("1.0", padL - 6, padT + 4);
+    ctx.fillText("0.5", padL - 6, padT + plotH / 2);
+    ctx.fillText("0.0", padL - 6, padT + plotH);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("0", padL, padT + plotH + 6);
+    ctx.fillText((xMax / 2).toFixed(1), padL + plotW / 2, padT + plotH + 6);
+    ctx.fillText(xMax.toFixed(1), padL + plotW - 8, padT + plotH + 6);
+  }
+
+  function drawDensityHist(canvasId, sortedSamples, xMin, xMax, pdfFn, barColor) {
+    const cvs = document.getElementById(canvasId);
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 46, padR = 16, padT = 18, padB = 32;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    const bins = 24;
+    const binW = (xMax - xMin) / bins;
+    const counts = new Array(bins).fill(0);
+    for (const v of sortedSamples) {
+      const idx = Math.floor((v - xMin) / binW);
+      if (idx >= 0 && idx < bins) counts[idx]++;
+    }
+    const dens = counts.map(c => c / (sortedSamples.length * binW));
+
+    let maxY = Math.max(...dens);
+    for (let s = 1; s <= 150; s++) {
+      const y = pdfFn(xMin + (s / 150) * (xMax - xMin));
+      if (y > maxY) maxY = y;
+    }
+    maxY *= 1.12;
+
+    const toX = x => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+    const toY = y => padT + plotH - (y / maxY) * plotH;
+
+    // Histogram
+    for (let b = 0; b < bins; b++) {
+      const bx = toX(xMin + b * binW);
+      const bw = (binW / (xMax - xMin)) * plotW;
+      const by = toY(dens[b]);
+      ctx.fillStyle = barColor + "44";
+      ctx.fillRect(bx + 1, by, Math.max(1, bw - 2), padT + plotH - by);
+      ctx.strokeStyle = barColor;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 1, by, Math.max(1, bw - 2), padT + plotH - by);
+    }
+
+    // Theoretical PDF Curve
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let s = 0; s <= 200; s++) {
+      const x = xMin + (s / 200) * (xMax - xMin);
+      const px = toX(x), py = toY(pdfFn(x));
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Axes
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(maxY.toFixed(2), padL - 6, padT + 4);
+    ctx.fillText("0", padL - 6, padT + plotH);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(xMin.toFixed(1), padL, padT + plotH + 6);
+    ctx.fillText(((xMin + xMax) / 2).toFixed(1), padL + plotW / 2, padT + plotH + 6);
+    ctx.fillText(xMax.toFixed(1), padL + plotW - 8, padT + plotH + 6);
+  }
+
+  // =====================================================
+  // EXERCISE 2: PARABOLIC OLS REGRESSION & R^2 ENGINE
+  // =====================================================
+  const QUAD_PRESETS = {
+    parabola: [
+      "X, Y",
+      "-3, 5", "-2, 0", "-1, -3", "0, -4", "1, -3", "2, 0", "3, 5"
+    ].join("\n"),
+    curved: [
+      "Threads, Throughput",
+      "1, 18", "2, 34", "4, 61", "6, 82", "8, 96",
+      "10, 104", "12, 102", "14, 93", "16, 77", "18, 59", "20, 38"
+    ].join("\n"),
+    linear_exact: [
+      "X, Y",
+      "1, 7", "2, 9", "3, 11", "4, 13", "5, 15", "6, 17", "7, 19"
+    ].join("\n"),
+    odd_dev: [
+      "X, Y",
+      "-3, -6", "-2, 1", "-1, 2", "0, 0", "1, -2", "2, -1", "3, 6"
+    ].join("\n")
+  };
+
+  let quadBounds = null;
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function parsePairs(rawText, hasHeader) {
+    const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0 && !l.startsWith("#"));
+    if (lines.length === 0) return { error: "Dataset is empty." };
+
+    let delim = "SPACE";
+    for (const d of [",", ";", "\t"]) {
+      if (lines.some(l => l.includes(d))) { delim = d; break; }
+    }
+    const split = l => delim === "SPACE" ? l.split(/\s+/) : l.split(delim).map(s => s.trim());
+
+    let varX = "X", varY = "Y", start = 0;
+    if (hasHeader) {
+      const hdr = split(lines[0]);
+      if (hdr.length >= 2 && (!Number.isFinite(Number(hdr[0])) || !Number.isFinite(Number(hdr[1])) || lines.length > 1)) {
+        varX = hdr[0] || "X";
+        varY = hdr[1] || "Y";
+        start = 1;
+      }
+    }
+
+    const pts = [];
+    for (let i = start; i < lines.length; i++) {
+      const cols = split(lines[i]);
+      if (cols.length < 2) continue;
+      const x = Number(cols[0]), y = Number(cols[1]);
+      if (Number.isFinite(x) && Number.isFinite(y)) pts.push({ x, y });
+    }
+    if (pts.length < 3) return { error: "At least 3 valid numeric (x, y) pairs are required for parabolic regression." };
+    return { varX, varY, pts };
+  }
+
+  function solve3x3(M, B) {
+    const A = M.map((row, idx) => [...row, B[idx]]);
+    let scale = 0;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) scale = Math.max(scale, Math.abs(A[r][c]));
+    }
+
+    for (let col = 0; col < 3; col++) {
+      let piv = col;
+      for (let r = col + 1; r < 3; r++) {
+        if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+      }
+      if (Math.abs(A[piv][col]) < 1e-12 * Math.max(1, scale)) return null;
+      if (piv !== col) {
+        const tmp = A[col]; A[col] = A[piv]; A[piv] = tmp;
+      }
+      for (let r = col + 1; r < 3; r++) {
+        const f = A[r][col] / A[col][col];
+        for (let k = col; k <= 3; k++) A[r][k] -= f * A[col][k];
+      }
+    }
+
+    const sol = [0, 0, 0];
+    for (let r = 2; r >= 0; r--) {
+      let s = A[r][3];
+      for (let c = r + 1; c < 3; c++) s -= A[r][c] * sol[c];
+      sol[r] = s / A[r][r];
+    }
+    return sol;
+  }
+
+  function fitModels(pts) {
+    const n = pts.length;
+    const uniqX = new Set(pts.map(p => p.x));
+    if (uniqX.size < 3) {
+      return { error: "At least 3 distinct x-values are required so the quadratic normal equations are non-singular." };
+    }
+
+    let sumX = 0, sumY = 0;
+    for (const p of pts) { sumX += p.x; sumY += p.y; }
+    const meanX = sumX / n, meanY = sumY / n;
+
+    // Linear OLS & SS_tot
+    let Sxx = 0, Syy = 0, Sxy = 0;
+    for (const p of pts) {
+      const dx = p.x - meanX, dy = p.y - meanY;
+      Sxx += dx * dx; Syy += dy * dy; Sxy += dx * dy;
+    }
+    if (Syy <= 1e-14) {
+      return { error: "Variance of Y is zero (all y-values identical), so R² and Pearson r are undefined." };
+    }
+
+    const r = Math.max(-1, Math.min(1, Sxy / Math.sqrt(Sxx * Syy)));
+    const r2 = r * r;
+    const bLin = Sxy / Sxx;
+    const aLin = meanY - bLin * meanX;
+    let rssLin = 0;
+    for (const p of pts) {
+      const e = p.y - (aLin + bLin * p.x);
+      rssLin += e * e;
+    }
+
+    // Centered Quadratic OLS u = x - meanX for numerical stability
+    let u1 = 0, u2 = 0, u3 = 0, u4 = 0, u0y = 0, u1y = 0, u2y = 0;
+    for (const p of pts) {
+      const u = p.x - meanX;
+      const uSq = u * u;
+      u1 += u; u2 += uSq; u3 += uSq * u; u4 += uSq * uSq;
+      u0y += p.y; u1y += u * p.y; u2y += uSq * p.y;
+    }
+    const betaCentered = solve3x3(
+      [[n, u1, u2], [u1, u2, u3], [u2, u3, u4]],
+      [u0y, u1y, u2y]
+    );
+    if (!betaCentered) {
+      return { error: "Quadratic design matrix is numerically singular." };
+    }
+
+    const [aTilde, bTilde, cTilde] = betaCentered;
+    const cQuad = cTilde;
+    const bQuad = bTilde - 2 * cTilde * meanX;
+    const aQuad = aTilde - bTilde * meanX + cTilde * meanX * meanX;
+
+    let rssQuad = 0, regQuad = 0;
+    const yHats = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const yh = aQuad + bQuad * pts[i].x + cQuad * pts[i].x * pts[i].x;
+      yHats[i] = yh;
+      const e = pts[i].y - yh;
+      rssQuad += e * e;
+      regQuad += (yh - meanY) * (yh - meanY);
+    }
+
+    const r2Quad = Math.max(0, Math.min(1, 1 - rssQuad / Syy));
+    const r2AdjLin = n > 2 ? 1 - (rssLin / (n - 2)) / (Syy / (n - 1)) : NaN;
+    const r2AdjQuad = n > 3 ? 1 - (rssQuad / (n - 3)) / (Syy / (n - 1)) : NaN;
+
+    // Corr(Y, Y_hat_quad)^2
+    let meanYH = 0;
+    for (const yh of yHats) meanYH += yh;
+    meanYH /= n;
+    let Syh = 0, Syyh = 0;
+    for (let i = 0; i < n; i++) {
+      const dyh = yHats[i] - meanYH;
+      Syh += dyh * dyh;
+      Syyh += (pts[i].y - meanY) * dyh;
+    }
+    const corrYYHatSq = Syh > 1e-14 ? (Syyh * Syyh) / (Syy * Syh) : 0;
+
+    return {
+      n, meanX, meanY, Syy, r, r2, aLin, bLin, rssLin, r2AdjLin,
+      aQuad, bQuad, cQuad, rssQuad, regQuad, r2Quad, r2AdjQuad,
+      yHats, corrYYHatSq
+    };
+  }
+
+  function runQuadExercise() {
+    const raw = document.getElementById("rawQuad").value;
+    const hasHeader = document.getElementById("chkHeaderQuad").checked;
+    const parsed = parsePairs(raw, hasHeader);
+
+    const metaEl = document.getElementById("quadMeta");
+    const verdictEl = document.getElementById("quadVerdict");
+
+    if (parsed.error) {
+      metaEl.innerHTML = `<span class="sub-pill" style="background:#fef2f2; color:#b91c1c;">Parse Error</span>`;
+      verdictEl.className = "status-banner error";
+      verdictEl.innerHTML = `<strong>Input Error:</strong> ${escapeHtml(parsed.error)}`;
+      clearQuadOutputs();
+      return;
+    }
+
+    metaEl.innerHTML = `<span class="sub-pill">Variables: <strong>${escapeHtml(parsed.varX)}</strong>, <strong>${escapeHtml(parsed.varY)}</strong></span>
+      <span class="sub-pill">n = ${parsed.pts.length}</span>`;
+
+    const res = fitModels(parsed.pts);
+    if (res.error) {
+      verdictEl.className = "status-banner error";
+      verdictEl.innerHTML = `<strong>Model Error:</strong> ${escapeHtml(res.error)}`;
+      clearQuadOutputs();
+      return;
+    }
+
+    const fmtTerm = (v, suffix) => `${v >= 0 ? "+" : "&minus;"} ${Math.abs(v).toFixed(3)}${suffix}`;
+    document.getElementById("kpiQuadEq").innerHTML =
+      `y&#x0302; = ${res.aQuad.toFixed(3)} ${fmtTerm(res.bQuad, "x")} ${fmtTerm(res.cQuad, "x&sup2;")}`;
+    document.getElementById("kpiQuadRSS").innerHTML = `SS<sub>res, quad</sub> = ${res.rssQuad.toFixed(3)}`;
+    document.getElementById("kpiR2Quad").innerText = res.r2Quad.toFixed(5);
+    document.getElementById("kpiR2Adj").innerHTML =
+      `Adjusted R&sup2;<sub>adj</sub> = ${Number.isFinite(res.r2AdjQuad) ? res.r2AdjQuad.toFixed(5) : "n/a (n=3)"}`;
+    document.getElementById("kpiR2Lin").innerText = res.r2.toFixed(5);
+    document.getElementById("kpiPearsonR").innerText = `Pearson r = ${res.r.toFixed(5)}`;
+    document.getElementById("kpiCorrYHat").innerText = res.corrYYHatSq.toFixed(5);
+    const gap = res.r2Quad - res.r2;
+    document.getElementById("kpiR2Gap").innerHTML = `Gain (R&sup2;<sub>quad</sub> &minus; r&sup2;): +${gap.toFixed(5)}`;
+
+    const coincides = Math.abs(res.cQuad) < 1e-7 || gap < 1e-7;
+    verdictEl.className = coincides ? "status-banner match" : "status-banner";
+    if (coincides) {
+      verdictEl.innerHTML = `
+        <strong>Coincidence Condition Satisfied (<span class="math">R&sup2;<sub>quad</sub> = r&sup2;</span>):</strong>
+        The fitted quadratic coefficient is <span class="math">c&#x0302; = ${res.cQuad.toFixed(6)} &approx; 0</span>,
+        meaning linear residuals are orthogonal to <span class="math">x&sup2;</span>. Consequently, the parabola collapses onto the straight line
+        and <span class="math">R&sup2;<sub>quad</sub> = ${res.r2Quad.toFixed(5)}</span> equals <span class="math">r&sup2; = ${res.r2.toFixed(5)}</span>.
+      `;
+    } else {
+      verdictEl.innerHTML = `
+        <strong>Curvature Captured (<span class="math">R&sup2;<sub>quad</sub> &gt; r&sup2;</span>):</strong>
+        Because <span class="math">c&#x0302; = ${res.cQuad.toFixed(4)} &ne; 0</span>, the quadratic term reduces residual sum of squares from
+        <span class="math">SS<sub>res, lin</sub> = ${res.rssLin.toFixed(3)}</span> down to <span class="math">SS<sub>res, quad</sub> = ${res.rssQuad.toFixed(3)}</span>,
+        raising explained variance by <strong>+${(gap * 100).toFixed(2)} percentage points</strong>.
+        Notice <span class="math">R&sup2;<sub>quad</sub> = ${res.r2Quad.toFixed(5)}</span> matches <span class="math">Corr(Y, y&#x0302;<sub>quad</sub>)&sup2; = ${res.corrYYHatSq.toFixed(5)}</span>, not <span class="math">r&sup2;</span>.
+      `;
+    }
+
+    document.getElementById("tbodyQuadComp").innerHTML = `
+      <tr><td>Equation</td>
+          <td>y&#x0302; = ${res.aLin.toFixed(3)} ${fmtTerm(res.bLin, "x")}</td>
+          <td>y&#x0302; = ${res.aQuad.toFixed(3)} ${fmtTerm(res.bQuad, "x")} ${fmtTerm(res.cQuad, "x&sup2;")}</td></tr>
+      <tr><td>Residual Sum of Squares (SS<sub>res</sub>)</td><td>${res.rssLin.toFixed(4)}</td><td>${res.rssQuad.toFixed(4)}</td></tr>
+      <tr><td>Coefficient of Determination (R&sup2;)</td><td>${res.r2.toFixed(6)} (= r&sup2;)</td><td>${res.r2Quad.toFixed(6)} (= Corr(Y, y&#x0302;)&sup2;)</td></tr>
+      <tr><td>Adjusted R&sup2; (R&sup2;<sub>adj</sub>)</td>
+          <td>${res.r2AdjLin.toFixed(6)}</td>
+          <td>${Number.isFinite(res.r2AdjQuad) ? res.r2AdjQuad.toFixed(6) : "n/a (requires n &ge; 4)"}</td></tr>
+    `;
+
+    drawQuadFit(parsed, res);
+    drawActualFitted(parsed, res);
+  }
+
+  function clearQuadOutputs() {
+    document.getElementById("tbodyQuadComp").innerHTML = "";
+    ["cvsQuadFit", "cvsActualFitted"].forEach(id => {
+      const c = document.getElementById(id);
+      c.getContext("2d").clearRect(0, 0, c.width, c.height);
+    });
+    quadBounds = null;
+  }
+
+  function drawQuadFit(parsed, res) {
+    const cvs = document.getElementById("cvsQuadFit");
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 52, padR = 20, padT = 20, padB = 38;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of parsed.pts) {
+      if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+    }
+    const sx = Math.max(maxX - minX, 1e-6), sy = Math.max(maxY - minY, 1e-6);
+    const xLo = minX - 0.12 * sx, xHi = maxX + 0.12 * sx;
+    const yLo = minY - 0.16 * sy, yHi = maxY + 0.16 * sy;
+    quadBounds = { padL, padT, plotW, plotH, xLo, xHi, yLo, yHi };
+
+    const toX = x => padL + ((x - xLo) / (xHi - xLo)) * plotW;
+    const toY = y => padT + plotH - ((y - yLo) / (yHi - yLo)) * plotH;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, plotW, plotH);
+    ctx.clip();
+
+    // Vertical residuals to parabola
+    ctx.strokeStyle = "rgba(37, 99, 235, 0.30)";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 3]);
+    for (let i = 0; i < parsed.pts.length; i++) {
+      ctx.beginPath();
+      ctx.moveTo(toX(parsed.pts[i].x), toY(parsed.pts[i].y));
+      ctx.lineTo(toX(parsed.pts[i].x), toY(res.yHats[i]));
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Linear fit overlay
+    if (document.getElementById("chkShowLin").checked) {
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(toX(xLo), toY(res.aLin + res.bLin * xLo));
+      ctx.lineTo(toX(xHi), toY(res.aLin + res.bLin * xHi));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Parabolic fit curve
+    ctx.strokeStyle = "#2563eb";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let s = 0; s <= 180; s++) {
+      const xv = xLo + (s / 180) * (xHi - xLo);
+      const yv = res.aQuad + res.bQuad * xv + res.cQuad * xv * xv;
+      const px = toX(xv), py = toY(yv);
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Points
+    for (const p of parsed.pts) {
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(toX(p.x), toY(p.y), 4.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Axes & labels
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let t = 0; t <= 4; t++) {
+      const xv = xLo + (t / 4) * (xHi - xLo);
+      ctx.fillText(xv.toFixed(1), toX(xv), padT + plotH + 6);
+    }
+    ctx.fillText(parsed.varX, padL + plotW / 2, padT + plotH + 22);
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let t = 0; t <= 4; t++) {
+      const yv = yLo + (t / 4) * (yHi - yLo);
+      ctx.fillText(yv.toFixed(1), padL - 6, toY(yv));
+    }
+  }
+
+  function drawActualFitted(parsed, res) {
+    const cvs = document.getElementById("cvsActualFitted");
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 52, padR = 20, padT = 20, padB = 38;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < parsed.pts.length; i++) {
+      lo = Math.min(lo, parsed.pts[i].y, res.yHats[i]);
+      hi = Math.max(hi, parsed.pts[i].y, res.yHats[i]);
+    }
+    const span = Math.max(hi - lo, 1e-6);
+    lo -= 0.12 * span; hi += 0.12 * span;
+
+    const toX = v => padL + ((v - lo) / (hi - lo)) * plotW;
+    const toY = v => padT + plotH - ((v - lo) / (hi - lo)) * plotH;
+
+    // 45-degree ideal prediction diagonal y = y_hat
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(toX(lo), toY(lo));
+    ctx.lineTo(toX(hi), toY(hi));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (let i = 0; i < parsed.pts.length; i++) {
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(toX(res.yHats[i]), toY(parsed.pts[i].y), 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(lo.toFixed(1), padL, padT + plotH + 6);
+    ctx.fillText(hi.toFixed(1), padL + plotW - 10, padT + plotH + 6);
+    ctx.fillText("Predicted ŷ (Parabolic)", padL + plotW / 2, padT + plotH + 22);
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(hi.toFixed(1), padL - 6, padT + 4);
+    ctx.fillText(lo.toFixed(1), padL - 6, padT + plotH);
+  }
+
+  // =====================================================
+  // LISTENERS & INITIALIZATION
+  // =====================================================
+  ["sliderLam", "sliderOrderK", "sliderHorizonT", "sliderRunsM"].forEach(id => {
+    document.getElementById(id).addEventListener("input", runPoissonSim);
+  });
+  document.getElementById("btnSimPoisson").addEventListener("click", runPoissonSim);
+
+  document.getElementById("presetQuad").addEventListener("change", e => {
+    document.getElementById("chkHeaderQuad").checked = true;
+    document.getElementById("rawQuad").value = QUAD_PRESETS[e.target.value];
+    runQuadExercise();
+  });
+  document.getElementById("btnFitQuad").addEventListener("click", runQuadExercise);
+  document.getElementById("btnResetQuad").addEventListener("click", () => {
+    document.getElementById("chkHeaderQuad").checked = true;
+    document.getElementById("rawQuad").value = QUAD_PRESETS[document.getElementById("presetQuad").value];
+    runQuadExercise();
+  });
+  document.getElementById("btnUndoQuad").addEventListener("click", () => {
+    const lines = document.getElementById("rawQuad").value.split(/\r?\n/);
+    while (lines.length > 0 && lines[lines.length - 1].trim() === "") lines.pop();
+    if (lines.length > 1) {
+      lines.pop();
+      document.getElementById("rawQuad").value = lines.join("\n");
+      runQuadExercise();
+    }
+  });
+  ["chkHeaderQuad", "chkShowLin"].forEach(id => {
+    document.getElementById(id).addEventListener("change", runQuadExercise);
+  });
+
+  document.getElementById("cvsQuadFit").addEventListener("click", e => {
+    if (!quadBounds) return;
+    const cvs = e.currentTarget;
+    const rect = cvs.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * (cvs.width / rect.width);
+    const py = (e.clientY - rect.top) * (cvs.height / rect.height);
+    const b = quadBounds;
+    if (px < b.padL || px > b.padL + b.plotW || py < b.padT || py > b.padT + b.plotH) return;
+
+    const xVal = b.xLo + ((px - b.padL) / b.plotW) * (b.xHi - b.xLo);
+    const yVal = b.yHi - ((py - b.padT) / b.plotH) * (b.yHi - b.yLo);
+    const ed = document.getElementById("rawQuad");
+    const pre = ed.value.trim().length > 0 && !ed.value.endsWith("\n") ? "\n" : "";
+    ed.value += `${pre}${xVal.toFixed(2)}, ${yVal.toFixed(2)}`;
+    runQuadExercise();
+  });
+
+  // Initial Runs
+  runPoissonSim();
+  document.getElementById("rawQuad").value = QUAD_PRESETS.parabola;
+  runQuadExercise();
+</script>
+
+</body>
+</html>
