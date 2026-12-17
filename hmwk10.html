@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HMWK 10 — GBM vs. Ornstein–Uhlenbeck, Multinomial–Poisson Limit &amp; Inequalities</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .canvas-box {
+      text-align: center;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin-top: 14px;
+    }
+    .comp-table th, .comp-table td {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .comp-table th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .status-banner {
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-top: 14px;
+      font-size: 0.94rem;
+      line-height: 1.65;
+      border: 1px solid #93c5fd;
+      border-left: 5px solid var(--primary);
+      background: #eff6ff;
+    }
+    .sub-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <a href="index.html" class="nav-back">&larr; Back to Portfolio Index</a>
+
+  <header>
+    <h1>HMWK 10 — Diffusion Processes, Multinomial–Poisson Limit &amp; Tail Inequalities</h1>
+    <p>
+      <strong>Part 1:</strong> Simulation and comparative analysis of <strong>Geometric Brownian Motion (GBM)</strong>
+      and mean-reverting <strong>Ornstein–Uhlenbeck (OU)</strong> processes.<br>
+      <strong>Part 2:</strong> Proof that the <strong>Poisson distribution</strong> is the limiting law of the
+      <strong>Multinomial distribution</strong> as <span class="math">n &rarr; &infin;</span> with fixed <span class="math">&lambda;</span>.<br>
+      <strong>Part 3:</strong> Proofs of <strong>Markov’s</strong> and <strong>Chebyshev’s inequalities</strong>
+      for both discrete and continuous distributions.
+    </p>
+  </header>
+
+  <!-- ===================================================== -->
+  <!-- PART 1: GBM VS ORNSTEIN-UHLENBECK SIMULATOR           -->
+  <!-- ===================================================== -->
+  <div class="card">
+    <h2>1. Geometric Brownian Motion (GBM) vs. Ornstein–Uhlenbeck (OU) Simulation</h2>
+    <p>
+      Modifying the continuous-time trajectory framework on <span class="math">[0, T]</span> (<span class="math">N</span> steps of size
+      <span class="math">&Delta;t = T/N</span> with Gaussian shocks <span class="math">Z<sub>j</sub> ~ N(0, 1)</span>),
+      we simulate exact transitions for both processes using shared underlying Brownian increments.
+    </p>
+
+    <div class="grid-2">
+      <!-- GBM Controls -->
+      <div class="sub-box">
+        <h3 style="margin-top:0; color:var(--primary);">Geometric Brownian Motion (GBM)</h3>
+        <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:10px;">
+          <span class="badge-math">dS<sub>t</sub> = &mu; S<sub>t</sub> dt + &sigma; S<sub>t</sub> dW<sub>t</sub></span>
+        </div>
+
+        <div class="control-group" style="margin-bottom:8px;">
+          <label for="gbmMu">Drift (<span class="math">&mu;</span>): <strong id="lblGbmMu">0.12</strong></label>
+          <input type="range" id="gbmMu" min="-0.30" max="0.40" step="0.02" value="0.12">
+        </div>
+        <div class="control-group" style="margin-bottom:8px;">
+          <label for="gbmSig">Volatility (<span class="math">&sigma;</span>): <strong id="lblGbmSig">0.30</strong></label>
+          <input type="range" id="gbmSig" min="0.05" max="0.60" step="0.02" value="0.30">
+        </div>
+        <div class="control-group" style="margin-bottom:0;">
+          <label for="initVal">Shared Initial Value (<span class="math">S<sub>0</sub> = X<sub>0</sub></span>): <strong id="lblInitVal">10.0</strong></label>
+          <input type="range" id="initVal" min="2" max="25" step="1" value="10">
+        </div>
+      </div>
+
+      <!-- OU Controls -->
+      <div class="sub-box">
+        <h3 style="margin-top:0; color:var(--green);">Ornstein–Uhlenbeck (Mean-Reverting OU)</h3>
+        <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:10px;">
+          <span class="badge-math">dX<sub>t</sub> = &theta;(&mu;<sub>&infin;</sub> &minus; X<sub>t</sub>) dt + &sigma;<sub>OU</sub> dW<sub>t</sub></span>
+        </div>
+
+        <div class="control-group" style="margin-bottom:8px;">
+          <label for="ouTheta">Reversion Speed (<span class="math">&theta;</span>): <strong id="lblOuTheta">1.50</strong></label>
+          <input type="range" id="ouTheta" min="0.2" max="4.0" step="0.1" value="1.5">
+        </div>
+        <div class="control-group" style="margin-bottom:8px;">
+          <label for="ouMu">Long-Run Equilibrium (<span class="math">&mu;<sub>&infin;</sub></span>): <strong id="lblOuMu">10.0</strong></label>
+          <input type="range" id="ouMu" min="2" max="25" step="1" value="10">
+        </div>
+        <div class="control-group" style="margin-bottom:0;">
+          <label for="ouSig">OU Diffusion (<span class="math">&sigma;<sub>OU</sub></span>): <strong id="lblOuSig">2.50</strong></label>
+          <input type="range" id="ouSig" min="0.5" max="6.0" step="0.25" value="2.5">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="gap:12px; align-items:end; margin-bottom:14px;">
+      <div class="control-group" style="margin-bottom:0;">
+        <label for="simT">Horizon (<span class="math">T</span>): <strong id="lblSimT">6</strong> &nbsp;|&nbsp; Paths (<span class="math">M</span>): <strong id="lblSimM">800</strong></label>
+        <div style="display:flex; gap:10px;">
+          <input type="range" id="simT" min="1" max="10" step="1" value="6">
+          <input type="range" id="simM" min="200" max="2000" step="100" value="800">
+        </div>
+      </div>
+      <button id="btnSimSDE" style="width:100%;">Simulate GBM &amp; OU Trajectories</button>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">GBM Terminal Mean <span class="math"><b>E</b>[S<sub>T</sub>]</span></div>
+        <div class="kpi-val" id="kpiGbmMean">--</div>
+        <div class="cell-sub" id="kpiGbmMed">Empirical / Theo Median: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">GBM Terminal SD <span class="math">SD(S<sub>T</sub>)</span></div>
+        <div class="kpi-val" id="kpiGbmSD">--</div>
+        <div class="cell-sub" id="kpiGbmMin">Min / Max observed: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">OU Terminal Mean <span class="math"><b>E</b>[X<sub>T</sub>]</span></div>
+        <div class="kpi-val" id="kpiOuMean">--</div>
+        <div class="cell-sub" id="kpiOuTheoMean">Theoretical: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">OU Terminal SD <span class="math">SD(X<sub>T</sub>)</span></div>
+        <div class="kpi-val" id="kpiOuSD">--</div>
+        <div class="cell-sub" id="kpiOuStatSD">Stationary SD &sigma;<sub>OU</sub>/&radic;(2&theta;): --</div>
+      </div>
+    </div>
+
+    <!-- Row 1 Canvases: Sample Trajectories -->
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Geometric Brownian Motion <span class="math">S<sub>t</sub></span></h3>
+        <canvas id="cvsGBM" width="560" height="280"></canvas>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> Sample Paths</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0f172a;"></span> Mean <span class="math">S<sub>0</sub>e<sup>&mu;t</sup></span></span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> Median <span class="math">S<sub>0</sub>e<sup>(&mu;&minus;&sigma;&sup2;/2)t</sup></span></span>
+        </div>
+      </div>
+
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Mean-Reverting Ornstein–Uhlenbeck <span class="math">X<sub>t</sub></span></h3>
+        <canvas id="cvsOU" width="560" height="280"></canvas>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#10b981;"></span> Sample Paths</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0f172a;"></span> Conditional Mean</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span> <span class="math">&mu;<sub>&infin;</sub> &plusmn; 2&sigma;<sub>&infin;</sub></span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2 Canvases: SD Evolution & Terminal Distributions -->
+    <div class="grid-2" style="margin-top:16px;">
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Dispersion Over Time: <span class="math">SD(S<sub>t</sub>)</span> vs. <span class="math">SD(X<sub>t</sub>)</span></h3>
+        <canvas id="cvsVarCompare" width="560" height="260"></canvas>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:8px; margin-bottom:0;">
+          GBM variance grows unboundedly (<span class="math">e<sup>&sigma;&sup2;t</sup> &minus; 1</span>), whereas OU variance saturates at <span class="math">&sigma;<sub>OU</sub>&sup2; / (2&theta;)</span>.
+        </p>
+      </div>
+
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Terminal Distributions at <span class="math">t = T</span> (Log-Normal vs. Gaussian)</h3>
+        <canvas id="cvsTerminal" width="560" height="260"></canvas>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:8px; margin-bottom:0;">
+          GBM (<span style="color:#2563eb; font-weight:600;">blue</span>) is positively skewed on <span class="math">(0, &infin;)</span>;
+          OU (<span style="color:#10b981; font-weight:600;">green</span>) is symmetric Normal around <span class="math">&mu;<sub>&infin;</sub></span>.
+        </p>
+      </div>
+    </div>
+
+    <!-- Trajectory Comparison Table -->
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Geometric Brownian Motion (GBM)</th>
+          <th>Ornstein–Uhlenbeck (OU)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Exact Transition Kernel</td>
+          <td><span class="math">S<sub>t+&Delta;t</sub> = S<sub>t</sub> exp[(&mu; &minus; &sigma;&sup2;/2)&Delta;t + &sigma;&radic;&Delta;t Z]</span></td>
+          <td><span class="math">X<sub>t+&Delta;t</sub> = X<sub>t</sub>e<sup>&minus;&theta;&Delta;t</sup> + &mu;<sub>&infin;</sub>(1&minus;e<sup>&minus;&theta;&Delta;t</sup>) + &sigma;<sub>OU</sub>&radic;[(1&minus;e<sup>&minus;2&theta;&Delta;t</sup>)/(2&theta;)] Z</span></td>
+        </tr>
+        <tr>
+          <td>Noise Structure &amp; Domain</td>
+          <td>Multiplicative noise (<span class="math">&sigma;S<sub>t</sub>dW<sub>t</sub></span>); strictly positive <span class="math">S<sub>t</sub> &gt; 0</span></td>
+          <td>Additive noise (<span class="math">&sigma;<sub>OU</sub>dW<sub>t</sub></span>); unrestricted <span class="math">X<sub>t</sub> &isin; &Ropf;</span> (can cross 0)</td>
+        </tr>
+        <tr>
+          <td>Long-Run Mean &amp; Skewness</td>
+          <td><span class="math"><b>E</b>[S<sub>t</sub>] = S<sub>0</sub>e<sup>&mu;t</sup></span> (diverges if <span class="math">&mu;&gt;0</span>); Log-Normal right-skewed (<span class="math">Median &lt; Mean</span>)</td>
+          <td><span class="math"><b>E</b>[X<sub>t</sub>] = &mu;<sub>&infin;</sub> + (X<sub>0</sub>&minus;&mu;<sub>&infin;</sub>)e<sup>&minus;&theta;t</sup> &rarr; &mu;<sub>&infin;</sub></span>; symmetric Gaussian</td>
+        </tr>
+        <tr>
+          <td>Variance &amp; Stationarity</td>
+          <td>Non-stationary; <span class="math">Var(S<sub>t</sub>) = S<sub>0</sub>&sup2;e<sup>2&mu;t</sup>(e<sup>&sigma;&sup2;t</sup>&minus;1) &rarr; &infin;</span></td>
+          <td>Asymptotically stationary; <span class="math">Var(X<sub>t</sub>) = (&sigma;<sub>OU</sub>&sup2;/2&theta;)(1&minus;e<sup>&minus;2&theta;t</sup>) &rarr; &sigma;<sub>OU</sub>&sup2;/(2&theta;)</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- PART 2: MULTINOMIAL TO POISSON LIMIT                  -->
+  <!-- ===================================================== -->
+  <div class="card">
+    <h2>2. Poisson Limit of the Multinomial Distribution (<span class="math">n &rarr; &infin;</span>, fixed <span class="math">&lambda;</span>)</h2>
+
+    <div class="grid-2">
+      <div>
+        <p style="margin-top:0;">
+          Verify numerically how a 3-category Multinomial vector <span class="math">(N<sub>1</sub>, N<sub>2</sub>, N<sub>3</sub>)</span>
+          with rare probabilities <span class="math">p<sub>1</sub> = &lambda;<sub>1</sub>/n</span>, <span class="math">p<sub>2</sub> = &lambda;<sub>2</sub>/n</span>,
+          and <span class="math">p<sub>3</sub> = 1 &minus; (&lambda;<sub>1</sub> + &lambda;<sub>2</sub>)/n</span>
+          converges to independent <span class="math">Poisson(&lambda;<sub>1</sub>)</span> and <span class="math">Poisson(&lambda;<sub>2</sub>)</span> laws.
+        </p>
+
+        <div class="control-group">
+          <label for="multN">Number of Trials (<span class="math">n</span>): <strong id="lblMultN">30</strong></label>
+          <input type="range" id="multN" min="15" max="1000" step="5" value="30">
+        </div>
+        <div class="grid-2" style="gap:10px;">
+          <div class="control-group">
+            <label for="multL1">Fixed <span class="math">&lambda;<sub>1</sub></span>: <strong id="lblMultL1">3.0</strong></label>
+            <input type="range" id="multL1" min="0.5" max="6.0" step="0.5" value="3.0">
+          </div>
+          <div class="control-group">
+            <label for="multL2">Fixed <span class="math">&lambda;<sub>2</sub></span>: <strong id="lblMultL2">2.0</strong></label>
+            <input type="range" id="multL2" min="0.5" max="6.0" step="0.5" value="2.0">
+          </div>
+        </div>
+
+        <div id="multBanner" class="status-banner" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="canvas-box">
+        <h3 style="margin-top:0;">Exact Multinomial Marginal <span class="math">P(N<sub>1</sub> = x)</span> vs. <span class="math">Poisson(&lambda;<sub>1</sub>)</span></h3>
+        <canvas id="cvsMultPois" width="540" height="250"></canvas>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span> Multinomial Marginal (<span class="math">p<sub>1</sub> = &lambda;<sub>1</sub>/n</span>)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span> Limiting <span class="math">Poisson(&lambda;<sub>1</sub>)</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="math-derivation" style="margin-top:16px;">
+      <strong>Formal Proof (Multinomial &rarr; Independent Poissons as <span class="math">n &rarr; &infin;</span>):</strong><br>
+      Let <span class="math">(N<sub>1</sub>, &dots;, N<sub>k</sub>) ~ Multinomial(n; p<sub>1</sub>, &dots;, p<sub>k</sub>)</span>
+      with <span class="math">k &minus; 1</span> rare categories having fixed rates <span class="math">&lambda;<sub>j</sub> &gt; 0</span>, i.e.,
+      <span class="math">p<sub>j</sub> = &lambda;<sub>j</sub>/n</span> for <span class="math">j = 1, &dots;, k&minus;1</span>,
+      and residual category <span class="math">p<sub>k</sub> = 1 &minus; &Lambda;/n</span> where <span class="math">&Lambda; = &sum;<sub>j=1</sub><sup>k&minus;1</sup> &lambda;<sub>j</sub></span>.
+      Fix non-negative integers <span class="math">x<sub>1</sub>, &dots;, x<sub>k&minus;1</sub></span> with sum <span class="math">S = &sum;<sub>j=1</sub><sup>k&minus;1</sup> x<sub>j</sub></span>
+      (for <span class="math">n &ge; S</span>, <span class="math">x<sub>k</sub> = n &minus; S</span>):
+      <br><br>
+      <span class="badge-math">
+        P(N<sub>1</sub> = x<sub>1</sub>, &dots;, N<sub>k&minus;1</sub> = x<sub>k&minus;1</sub>)
+        = [ n! / (x<sub>1</sub>! &cdots; x<sub>k&minus;1</sub>! (n &minus; S)!) ]
+        &middot; &prod;<sub>j=1</sub><sup>k&minus;1</sup> (&lambda;<sub>j</sub>/n)<sup>x<sub>j</sub></sup>
+        &middot; (1 &minus; &Lambda;/n)<sup>n&minus;S</sup>
+      </span>
+      <br><br>
+      Factoring out the constant term and grouping all <span class="math">n</span>-dependent factors:
+      <br>
+      <span class="badge-math">
+        = [ &prod;<sub>j=1</sub><sup>k&minus;1</sup> (&lambda;<sub>j</sub><sup>x<sub>j</sub></sup> / x<sub>j</sub>!) ]
+        &middot; [ n(n&minus;1)&cdots;(n&minus;S+1) / n<sup>S</sup> ]
+        &middot; (1 &minus; &Lambda;/n)<sup>n</sup>
+        &middot; (1 &minus; &Lambda;/n)<sup>&minus;S</sup>
+      </span>.
+      <br><br>
+      Taking <span class="math">n &rarr; &infin;</span> with <span class="math">x<sub>1</sub>, &dots;, x<sub>k&minus;1</sub></span> and <span class="math">&lambda;<sub>1</sub>, &dots;, &lambda;<sub>k&minus;1</sub></span> fixed:
+      <ol style="margin-top:6px; margin-bottom:6px;">
+        <li><span class="math">n(n&minus;1)&cdots;(n&minus;S+1) / n<sup>S</sup> = &prod;<sub>i=0</sub><sup>S&minus;1</sup> (1 &minus; i/n) &rarr; 1</span> (finite product of <span class="math">S</span> factors tending to 1).</li>
+        <li><span class="math">(1 &minus; &Lambda;/n)<sup>n</sup> &rarr; e<sup>&minus;&Lambda;</sup> = &prod;<sub>j=1</sub><sup>k&minus;1</sup> e<sup>&minus;&lambda;<sub>j</sub></sup></span>.</li>
+        <li><span class="math">(1 &minus; &Lambda;/n)<sup>&minus;S</sup> &rarr; 1<sup>&minus;S</sup> = 1</span>.</li>
+      </ol>
+      Multiplying these limits yields:
+      <br>
+      <span class="badge-math">
+        lim<sub>n&rarr;&infin;</sub> P(N<sub>1</sub> = x<sub>1</sub>, &dots;, N<sub>k&minus;1</sub> = x<sub>k&minus;1</sub>)
+        = &prod;<sub>j=1</sub><sup>k&minus;1</sup> ( &lambda;<sub>j</sub><sup>x<sub>j</sub></sup> e<sup>&minus;&lambda;<sub>j</sub></sup> / x<sub>j</sub>! )
+      </span>.
+      <br>
+      In particular, for a single focal category (<span class="math">k = 2</span>, <span class="math">p<sub>1</sub> = &lambda;/n</span>, <span class="math">p<sub>2</sub> = 1 &minus; &lambda;/n</span>),
+      this gives the classic Poisson limit <span class="math">P(N<sub>1</sub> = x) &rarr; &lambda;<sup>x</sup>e<sup>&minus;&lambda;</sup>/x!</span>;
+      for <span class="math">k &ge; 3</span>, it further establishes that the rare category counts become <strong>asymptotically independent Poisson random variables</strong>
+      (consistent with <span class="math">Cov(N<sub>i</sub>, N<sub>j</sub>) = &minus;np<sub>i</sub>p<sub>j</sub> = &minus;&lambda;<sub>i</sub>&lambda;<sub>j</sub>/n &rarr; 0</span>). &nbsp;&#x220E;
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- PART 3: MARKOV & CHEBYSHEV INEQUALITIES               -->
+  <!-- ===================================================== -->
+  <div class="card">
+    <h2>3. Proofs of Markov’s and Chebyshev’s Inequalities (Discrete &amp; Continuous)</h2>
+
+    <!-- Interactive Bound Check -->
+    <div class="sub-box">
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <h3 style="margin-top:0;">Interactive Tail-Bound Comparison</h3>
+          <div class="control-group" style="margin-bottom:8px;">
+            <label for="sliderBoundA">Threshold (<span class="math">a</span> for Markov, <span class="math">k</span> SDs for Chebyshev): <strong id="lblBoundA">2.00</strong></label>
+            <input type="range" id="sliderBoundA" min="1.0" max="4.5" step="0.1" value="2.0">
+          </div>
+          <small style="color:var(--text-muted);">
+            Both bounds hold universally with minimal moment assumptions—making them conservative compared to exact parametric tails.
+          </small>
+        </div>
+
+        <div id="boundReadout" style="font-size:0.92rem; line-height:1.7;"></div>
+      </div>
+    </div>
+
+    <div class="math-derivation">
+      <strong>1. Markov’s Inequality:</strong><br>
+      <em>Statement:</em> If <span class="math">X</span> is a non-negative random variable (<span class="math">X &ge; 0</span> a.s.) with finite mean <span class="math"><b>E</b>[X] &lt; &infin;</span>,
+      then for every <span class="math">a &gt; 0</span>:
+      <br>
+      <span class="badge-math">P(X &ge; a) &le; <b>E</b>[X] / a</span>.
+      <br><br>
+      <strong>Proof (Discrete, Continuous &amp; Indicator Form):</strong>
+      <ul>
+        <li>
+          <em>Universal Indicator Proof:</em> Because <span class="math">X &ge; 0</span> and <span class="math">a &gt; 0</span>, the pointwise inequality
+          <span class="math">X &ge; a &middot; <b>1</b><sub>{X &ge; a}</sub></span> holds everywhere
+          (if <span class="math">X &ge; a</span>, RHS is <span class="math">a &le; X</span>; if <span class="math">0 &le; X &lt; a</span>, RHS is <span class="math">0 &le; X</span>).
+          Taking expectations preserves the inequality:
+          <span class="math"><b>E</b>[X] &ge; a &middot; <b>E</b>[<b>1</b><sub>{X &ge; a}</sub>] = a &middot; P(X &ge; a)</span>.
+          Dividing by <span class="math">a &gt; 0</span> gives <span class="math">P(X &ge; a) &le; <b>E</b>[X]/a</span>.
+        </li>
+        <li>
+          <em>Explicit Discrete Form (PMF <span class="math">p<sub>X</sub>(x)</span>):</em>
+          <br>
+          <span class="math"><b>E</b>[X] = &sum;<sub>x &ge; 0</sub> x p<sub>X</sub>(x) = &sum;<sub>0 &le; x &lt; a</sub> x p<sub>X</sub>(x) + &sum;<sub>x &ge; a</sub> x p<sub>X</sub>(x)
+          &ge; &sum;<sub>x &ge; a</sub> a p<sub>X</sub>(x) = a &middot; P(X &ge; a)</span>.
+        </li>
+        <li>
+          <em>Explicit Continuous Extension (PDF <span class="math">f<sub>X</sub>(x)</span> on <span class="math">[0, &infin;)</span>):</em>
+          <br>
+          <span class="math"><b>E</b>[X] = &int;<sub>0</sub><sup>&infin;</sup> x f<sub>X</sub>(x) dx = &int;<sub>0</sub><sup>a</sup> x f<sub>X</sub>(x) dx + &int;<sub>a</sub><sup>&infin;</sup> x f<sub>X</sub>(x) dx
+          &ge; &int;<sub>a</sub><sup>&infin;</sup> a f<sub>X</sub>(x) dx = a &middot; P(X &ge; a)</span>. &nbsp;&#x220E;
+        </li>
+      </ul>
+    </div>
+
+    <div class="math-derivation">
+      <strong>2. Chebyshev’s Inequality:</strong><br>
+      <em>Statement:</em> Let <span class="math">Y</span> be any random variable (not necessarily non-negative) with finite mean <span class="math">&mu; = <b>E</b>[Y]</span>
+      and finite variance <span class="math">&sigma;&sup2; = Var(Y) &lt; &infin;</span>. Then for every <span class="math">&epsilon; &gt; 0</span> (or <span class="math">&epsilon; = k&sigma;, k &gt; 0</span>):
+      <br>
+      <span class="badge-math">P(|Y &minus; &mu;| &ge; &epsilon;) &le; &sigma;&sup2; / &epsilon;&sup2;</span>
+      &nbsp;&hArr;&nbsp;
+      <span class="badge-math">P(|Y &minus; &mu;| &ge; k&sigma;) &le; 1 / k&sup2;</span>.
+      <br><br>
+      <strong>Proof (via Markov &amp; Continuous Integral Extension):</strong>
+      <ul>
+        <li>
+          <em>Reduction to Markov:</em> Define <span class="math">X = (Y &minus; &mu;)&sup2;</span>. Then <span class="math">X &ge; 0</span> everywhere and
+          <span class="math"><b>E</b>[X] = <b>E</b>[(Y &minus; &mu;)&sup2;] = &sigma;&sup2; &lt; &infin;</span>.
+          Since squaring preserves order on <span class="math">[0, &infin;)</span>, the events <span class="math">{|Y &minus; &mu;| &ge; &epsilon;}</span> and
+          <span class="math">{(Y &minus; &mu;)&sup2; &ge; &epsilon;&sup2;}</span> are identical.
+          Applying Markov’s inequality with threshold <span class="math">a = &epsilon;&sup2; &gt; 0</span> gives:
+          <br>
+          <span class="badge-math">P(|Y &minus; &mu;| &ge; &epsilon;) = P((Y &minus; &mu;)&sup2; &ge; &epsilon;&sup2;) &le; <b>E</b>[(Y &minus; &mu;)&sup2;] / &epsilon;&sup2; = &sigma;&sup2; / &epsilon;&sup2;</span>.
+          Substituting <span class="math">&epsilon; = k&sigma;</span> yields <span class="math">P(|Y &minus; &mu;| &ge; k&sigma;) &le; 1 / k&sup2;</span>.
+        </li>
+        <li>
+          <em>Explicit Continuous Proof (PDF <span class="math">f<sub>Y</sub>(y)</span> on <span class="math">&Ropf;</span>):</em>
+          <br>
+          <span class="math">&sigma;&sup2; = &int;<sub>&minus;&infin;</sub><sup>&infin;</sup> (y &minus; &mu;)&sup2; f<sub>Y</sub>(y) dy
+          &ge; &int;<sub>|y &minus; &mu;| &ge; &epsilon;</sub> (y &minus; &mu;)&sup2; f<sub>Y</sub>(y) dy
+          &ge; &epsilon;&sup2; &int;<sub>|y &minus; &mu;| &ge; &epsilon;</sub> f<sub>Y</sub>(y) dy = &epsilon;&sup2; &middot; P(|Y &minus; &mu;| &ge; &epsilon;)</span>. &nbsp;&#x220E;
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =====================================================
+  // PART 1: GBM vs ORNSTEIN-UHLENBECK SIMULATOR
+  // =====================================================
+  function randNormal() {
+    const u1 = Math.max(1e-12, 1 - Math.random());
+    const u2 = Math.random();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  }
+
+  function normPdf(x, mean, sd) {
+    const z = (x - mean) / sd;
+    return Math.exp(-0.5 * z * z) / (sd * Math.sqrt(2 * Math.PI));
+  }
+
+  function logNormPdf(x, mLog, sdLog) {
+    if (x <= 0) return 0;
+    const z = (Math.log(x) - mLog) / sdLog;
+    return Math.exp(-0.5 * z * z) / (x * sdLog * Math.sqrt(2 * Math.PI));
+  }
+
+  function runSDESim() {
+    const mu = parseFloat(document.getElementById("gbmMu").value);
+    const sig = parseFloat(document.getElementById("gbmSig").value);
+    const x0 = parseFloat(document.getElementById("initVal").value);
+    const theta = parseFloat(document.getElementById("ouTheta").value);
+    const muInf = parseFloat(document.getElementById("ouMu").value);
+    const sigOU = parseFloat(document.getElementById("ouSig").value);
+    const T = parseFloat(document.getElementById("simT").value);
+    const M = parseInt(document.getElementById("simM").value, 10);
+
+    document.getElementById("lblGbmMu").innerText = mu.toFixed(2);
+    document.getElementById("lblGbmSig").innerText = sig.toFixed(2);
+    document.getElementById("lblInitVal").innerText = x0.toFixed(1);
+    document.getElementById("lblOuTheta").innerText = theta.toFixed(2);
+    document.getElementById("lblOuMu").innerText = muInf.toFixed(1);
+    document.getElementById("lblOuSig").innerText = sigOU.toFixed(2);
+    document.getElementById("lblSimT").innerText = T;
+    document.getElementById("lblSimM").innerText = M;
+
+    const N = 160;
+    const dt = T / N;
+    const sqrtDt = Math.sqrt(dt);
+
+    const gbmDriftStep = (mu - 0.5 * sig * sig) * dt;
+    const gbmDiffStep = sig * sqrtDt;
+
+    const expTh = Math.exp(-theta * dt);
+    const ouDiffStep = sigOU * Math.sqrt((1 - Math.exp(-2 * theta * dt)) / (2 * theta));
+
+    const showPaths = 18;
+    const gbmPaths = [];
+    const ouPaths = [];
+    const termGBM = new Float64Array(M);
+    const termOU = new Float64Array(M);
+
+    // Track empirical SD across steps
+    const sumGbmStep = new Float64Array(N + 1);
+    const sumSqGbmStep = new Float64Array(N + 1);
+    const sumOuStep = new Float64Array(N + 1);
+    const sumSqOuStep = new Float64Array(N + 1);
+
+    for (let m = 0; m < M; m++) {
+      let s = x0;
+      let x = x0;
+      const pG = m < showPaths ? new Float64Array(N + 1) : null;
+      const pO = m < showPaths ? new Float64Array(N + 1) : null;
+      if (pG) { pG[0] = s; pO[0] = x; }
+
+      sumGbmStep[0] += s; sumSqGbmStep[0] += s * s;
+      sumOuStep[0] += x; sumSqOuStep[0] += x * x;
+
+      for (let j = 1; j <= N; j++) {
+        const z = randNormal();
+        s = s * Math.exp(gbmDriftStep + gbmDiffStep * z);
+        x = x * expTh + muInf * (1 - expTh) + ouDiffStep * z;
+
+        if (pG) { pG[j] = s; pO[j] = x; }
+        sumGbmStep[j] += s; sumSqGbmStep[j] += s * s;
+        sumOuStep[j] += x; sumSqOuStep[j] += x * x;
+      }
+      termGBM[m] = s;
+      termOU[m] = x;
+      if (pG) { gbmPaths.push(pG); ouPaths.push(pO); }
+    }
+
+    const empSdGbm = new Float64Array(N + 1);
+    const empSdOu = new Float64Array(N + 1);
+    for (let j = 0; j <= N; j++) {
+      const mG = sumGbmStep[j] / M;
+      empSdGbm[j] = Math.sqrt(Math.max(0, sumSqGbmStep[j] / M - mG * mG));
+      const mO = sumOuStep[j] / M;
+      empSdOu[j] = Math.sqrt(Math.max(0, sumSqOuStep[j] / M - mO * mO));
+    }
+
+    // Terminal stats
+    const sortedG = Array.from(termGBM).sort((a, b) => a - b);
+    const sortedO = Array.from(termOU).sort((a, b) => a - b);
+    const empMeanG = sumGbmStep[N] / M;
+    const empMedG = sortedG[Math.floor(M / 2)];
+    const theoMeanG = x0 * Math.exp(mu * T);
+    const theoMedG = x0 * Math.exp((mu - 0.5 * sig * sig) * T);
+    const theoSdG = x0 * Math.exp(mu * T) * Math.sqrt(Math.exp(sig * sig * T) - 1);
+
+    const empMeanO = sumOuStep[N] / M;
+    const theoMeanO = muInf + (x0 - muInf) * Math.exp(-theta * T);
+    const statSdO = sigOU / Math.sqrt(2 * theta);
+    const theoSdO = statSdO * Math.sqrt(1 - Math.exp(-2 * theta * T));
+
+    document.getElementById("kpiGbmMean").innerText = `${empMeanG.toFixed(2)} (Theo: ${theoMeanG.toFixed(2)})`;
+    document.getElementById("kpiGbmMed").innerText = `Median: ${empMedG.toFixed(2)} (Theo: ${theoMedG.toFixed(2)})`;
+    document.getElementById("kpiGbmSD").innerText = `${empSdGbm[N].toFixed(2)} (Theo: ${theoSdG.toFixed(2)})`;
+    document.getElementById("kpiGbmMin").innerText = `Range: [${sortedG[0].toFixed(2)}, ${sortedG[M - 1].toFixed(1)}]`;
+
+    document.getElementById("kpiOuMean").innerText = `${empMeanO.toFixed(2)}`;
+    document.getElementById("kpiOuTheoMean").innerText = `Theoretical: ${theoMeanO.toFixed(2)}`;
+    document.getElementById("kpiOuSD").innerText = `${empSdOu[N].toFixed(2)} (Theo: ${theoSdO.toFixed(2)})`;
+    document.getElementById("kpiOuStatSD").innerText = `Stationary SD σ/(√2θ): ${statSdO.toFixed(2)}`;
+
+    drawGBMCanvas(gbmPaths, T, N, x0, mu, sig);
+    drawOUCanvas(ouPaths, T, N, x0, theta, muInf, statSdO);
+    drawVarCompareCanvas(empSdGbm, empSdOu, T, N, x0, mu, sig, theta, sigOU);
+    drawTerminalCanvas(sortedG, sortedO, x0, mu, sig, theoMeanO, theoSdO, T);
+  }
+
+  function drawGBMCanvas(paths, T, N, x0, mu, sig) {
+    const cvs = document.getElementById("cvsGBM");
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 50, padR = 16, padT = 18, padB = 30;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    let yMax = Math.max(x0 * 1.5, x0 * Math.exp(mu * T) * 1.4);
+    for (const p of paths) {
+      for (let j = 0; j <= N; j++) if (p[j] > yMax) yMax = p[j];
+    }
+    const yMin = 0;
+    const toX = j => padL + (j / N) * plotW;
+    const toY = v => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+    // Paths
+    ctx.strokeStyle = "rgba(37, 99, 235, 0.34)";
+    ctx.lineWidth = 1.3;
+    for (const p of paths) {
+      ctx.beginPath();
+      for (let j = 0; j <= N; j++) {
+        const px = toX(j), py = toY(p[j]);
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Theoretical Median
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2.1;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    for (let j = 0; j <= N; j++) {
+      const t = (j / N) * T;
+      const med = x0 * Math.exp((mu - 0.5 * sig * sig) * t);
+      const px = toX(j), py = toY(med);
+      if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Theoretical Mean
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let j = 0; j <= N; j++) {
+      const t = (j / N) * T;
+      const mn = x0 * Math.exp(mu * t);
+      const px = toX(j), py = toY(mn);
+      if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Axes
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(yMax.toFixed(1), padL - 6, padT + 4);
+    ctx.fillText("0.0", padL - 6, padT + plotH);
+
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("0", padL, padT + plotH + 6);
+    ctx.fillText(`T = ${T}`, padL + plotW - 10, padT + plotH + 6);
+  }
+
+  function drawOUCanvas(paths, T, N, x0, theta, muInf, statSd) {
+    const cvs = document.getElementById("cvsOU");
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 50, padR = 16, padT = 18, padB = 30;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    let yMin = Math.min(x0, muInf - 3.2 * statSd);
+    let yMax = Math.max(x0, muInf + 3.2 * statSd);
+    for (const p of paths) {
+      for (let j = 0; j <= N; j++) {
+        if (p[j] < yMin) yMin = p[j];
+        if (p[j] > yMax) yMax = p[j];
+      }
+    }
+    const span = Math.max(yMax - yMin, 1);
+    yMin -= 0.08 * span; yMax += 0.08 * span;
+
+    const toX = j => padL + (j / N) * plotW;
+    const toY = v => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+    // Stationary +/- 2 sigma band
+    const yHi = toY(muInf + 2 * statSd);
+    const yLo = toY(muInf - 2 * statSd);
+    ctx.fillStyle = "rgba(239, 68, 68, 0.09)";
+    ctx.fillRect(padL, yHi, plotW, yLo - yHi);
+
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padL, yHi); ctx.lineTo(padL + plotW, yHi);
+    ctx.moveTo(padL, yLo); ctx.lineTo(padL + plotW, yLo);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Paths
+    ctx.strokeStyle = "rgba(16, 185, 129, 0.36)";
+    ctx.lineWidth = 1.3;
+    for (const p of paths) {
+      ctx.beginPath();
+      for (let j = 0; j <= N; j++) {
+        const px = toX(j), py = toY(p[j]);
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Conditional Mean curve
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    for (let j = 0; j <= N; j++) {
+      const t = (j / N) * T;
+      const mn = muInf + (x0 - muInf) * Math.exp(-theta * t);
+      const px = toX(j), py = toY(mn);
+      if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Axes
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(yMax.toFixed(1), padL - 6, padT + 4);
+    ctx.fillText(yMin.toFixed(1), padL - 6, padT + plotH);
+
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("0", padL, padT + plotH + 6);
+    ctx.fillText(`T = ${T}`, padL + plotW - 10, padT + plotH + 6);
+  }
+
+  function drawVarCompareCanvas(empSdG, empSdO, T, N, x0, mu, sig, theta, sigOU) {
+    const cvs = document.getElementById("cvsVarCompare");
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 50, padR = 16, padT = 18, padB = 30;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    const theoG = t => x0 * Math.exp(mu * t) * Math.sqrt(Math.exp(sig * sig * t) - 1);
+    const theoO = t => (sigOU / Math.sqrt(2 * theta)) * Math.sqrt(1 - Math.exp(-2 * theta * t));
+
+    const yMax = Math.max(theoG(T), theoO(T), empSdG[N], empSdO[N], 1) * 1.12;
+    const toX = j => padL + (j / N) * plotW;
+    const toY = v => padT + plotH - (Math.min(v, yMax) / yMax) * plotH;
+
+    // Theoretical curves (dashed)
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = "#1d4ed8";
+    ctx.beginPath();
+    for (let j = 0; j <= N; j++) {
+      const px = toX(j), py = toY(theoG((j / N) * T));
+      if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = "#047857";
+    ctx.beginPath();
+    for (let j = 0; j <= N; j++) {
+      const px = toX(j), py = toY(theoO((j / N) * T));
+      if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Empirical SD curves (solid)
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "#2563eb";
+    ctx.beginPath();
+    for (let j = 0; j <= N; j++) {
+      const px = toX(j), py = toY(empSdG[j]);
+      if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = "#10b981";
+    ctx.beginPath();
+    for (let j = 0; j <= N; j++) {
+      const px = toX(j), py = toY(empSdO[j]);
+      if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(yMax.toFixed(1), padL - 6, padT + 4);
+    ctx.fillText("0.0", padL - 6, padT + plotH);
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("t = 0", padL + 10, padT + plotH + 6);
+    ctx.fillText(`t = ${T}`, padL + plotW - 10, padT + plotH + 6);
+  }
+
+  function drawTerminalCanvas(sortedG, sortedO, x0, mu, sig, theoMeanO, theoSdO, T) {
+    const cvs = document.getElementById("cvsTerminal");
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 46, padR = 16, padT = 18, padB = 30;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    const mLog = Math.log(x0) + (mu - 0.5 * sig * sig) * T;
+    const sdLog = sig * Math.sqrt(T);
+
+    // Common clean viewing range using 97th percentile of GBM & OU bounds
+    const p97G = sortedG[Math.min(sortedG.length - 1, Math.floor(sortedG.length * 0.97))];
+    const xMin = Math.min(0, theoMeanO - 3.2 * theoSdO, sortedO[0]);
+    const xMax = Math.max(p97G, theoMeanO + 3.2 * theoSdO, sortedO[sortedO.length - 1]);
+
+    const bins = 26;
+    const binW = (xMax - xMin) / bins;
+    const hist = arr => {
+      const cnt = new Array(bins).fill(0);
+      for (const v of arr) {
+        const idx = Math.floor((v - xMin) / binW);
+        if (idx >= 0 && idx < bins) cnt[idx]++;
+      }
+      return cnt.map(c => c / (arr.length * binW));
+    };
+
+    const dG = hist(sortedG);
+    const dO = hist(sortedO);
+    let maxY = Math.max(...dG, ...dO);
+    for (let s = 1; s <= 150; s++) {
+      const xv = xMin + (s / 150) * (xMax - xMin);
+      maxY = Math.max(maxY, logNormPdf(xv, mLog, sdLog), normPdf(xv, theoMeanO, theoSdO));
+    }
+    maxY *= 1.12;
+
+    const toX = x => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+    const toY = y => padT + plotH - (y / maxY) * plotH;
+
+    // Bars (GBM blue, OU green)
+    for (let b = 0; b < bins; b++) {
+      const bx = toX(xMin + b * binW);
+      const bw = (binW / (xMax - xMin)) * plotW;
+      ctx.fillStyle = "rgba(37, 99, 235, 0.28)";
+      ctx.fillRect(bx + 1, toY(dG[b]), Math.max(1, bw - 2), padT + plotH - toY(dG[b]));
+      ctx.fillStyle = "rgba(16, 185, 129, 0.28)";
+      ctx.fillRect(bx + 1, toY(dO[b]), Math.max(1, bw - 2), padT + plotH - toY(dO[b]));
+    }
+
+    // Theoretical PDF curves
+    const drawCurve = (fn, col) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let s = 0; s <= 180; s++) {
+        const xv = xMin + (s / 180) * (xMax - xMin);
+        const px = toX(xv), py = toY(fn(xv));
+        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    };
+    drawCurve(x => logNormPdf(x, mLog, sdLog), "#1d4ed8");
+    drawCurve(x => normPdf(x, theoMeanO, theoSdO), "#047857");
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(maxY.toFixed(2), padL - 6, padT + 4);
+    ctx.fillText("0", padL - 6, padT + plotH);
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(xMin.toFixed(1), padL, padT + plotH + 6);
+    ctx.fillText(xMax.toFixed(1), padL + plotW - 10, padT + plotH + 6);
+  }
+
+  // =====================================================
+  // PART 2: MULTINOMIAL -> POISSON LIMIT VERIFICATION
+  // =====================================================
+  function logGamma(z) {
+    const p = [
+      0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+      771.32342877765313, -176.61502916214059, 12.507343278686905,
+      -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+    ];
+    if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+    z -= 1;
+    let x = p[0];
+    for (let i = 1; i < p.length; i++) x += p[i] / (z + i);
+    const t = z + 7.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+
+  function binomPmf(x, n, p) {
+    if (x < 0 || x > n) return 0;
+    const logC = logGamma(n + 1) - logGamma(x + 1) - logGamma(n - x + 1);
+    return Math.exp(logC + x * Math.log(p) + (n - x) * Math.log(1 - p));
+  }
+
+  function poisPmf(x, lam) {
+    return Math.exp(x * Math.log(lam) - lam - logGamma(x + 1));
+  }
+
+  function updateMultinomialLimit() {
+    const n = parseInt(document.getElementById("multN").value, 10);
+    const l1 = parseFloat(document.getElementById("multL1").value);
+    const l2 = parseFloat(document.getElementById("multL2").value);
+
+    document.getElementById("lblMultN").innerText = n;
+    document.getElementById("lblMultL1").innerText = l1.toFixed(1);
+    document.getElementById("lblMultL2").innerText = l2.toFixed(1);
+
+    const p1 = l1 / n;
+    const p2 = l2 / n;
+    const p3 = 1 - p1 - p2;
+    const cov12 = -(l1 * l2) / n;
+
+    const maxX = Math.min(n, Math.ceil(l1 + 4.5 * Math.sqrt(l1) + 4));
+    let tvd = 0;
+    const pMult = [];
+    const pPois = [];
+    for (let x = 0; x <= maxX; x++) {
+      const pm = binomPmf(x, n, p1);
+      const pp = poisPmf(x, l1);
+      pMult.push(pm);
+      pPois.push(pp);
+      tvd += 0.5 * Math.abs(pm - pp);
+    }
+
+    document.getElementById("multBanner").innerHTML = `
+      <strong>Multinomial Parameters:</strong>
+      <span class="math">p<sub>1</sub> = ${p1.toFixed(4)}</span>,
+      <span class="math">p<sub>2</sub> = ${p2.toFixed(4)}</span>,
+      <span class="math">p<sub>3</sub> = ${p3.toFixed(4)}</span>.<br>
+      <strong>Total Variation Distance</strong> (<span class="math">N<sub>1</sub></span> vs. <span class="math">Poisson(&lambda;<sub>1</sub>)</span>):
+      <strong>${tvd.toFixed(5)}</strong> &nbsp;|&nbsp;
+      <strong>Pairwise Covariance</strong> <span class="math">Cov(N<sub>1</sub>, N<sub>2</sub>) = &minus;&lambda;<sub>1</sub>&lambda;<sub>2</sub>/n</span>:
+      <strong>${cov12.toFixed(5)}</strong> &rarr; 0.
+    `;
+
+    drawMultPoisCanvas(pMult, pPois);
+  }
+
+  function drawMultPoisCanvas(pMult, pPois) {
+    const cvs = document.getElementById("cvsMultPois");
+    const ctx = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 46, padR = 16, padT = 18, padB = 30;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const K = pMult.length;
+    const maxY = Math.max(...pMult, ...pPois) * 1.15;
+
+    const colW = plotW / K;
+    const barW = Math.max(4, Math.min(24, colW * 0.6));
+    const toY = y => padT + plotH - (y / maxY) * plotH;
+
+    for (let x = 0; x < K; x++) {
+      const cx = padL + (x + 0.5) * colW;
+      // Multinomial bar
+      const by = toY(pMult[x]);
+      ctx.fillStyle = "rgba(37, 99, 235, 0.35)";
+      ctx.fillRect(cx - barW / 2, by, barW, padT + plotH - by);
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx - barW / 2, by, barW, padT + plotH - by);
+
+      // Poisson dot & stem
+      const py = toY(pPois[x]);
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(cx, py, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (K <= 18 || x % 2 === 0) {
+        ctx.fillStyle = "#475569";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(x.toString(), cx, padT + plotH + 6);
+      }
+    }
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(maxY.toFixed(2), padL - 6, padT + 4);
+    ctx.fillText("0.00", padL - 6, padT + plotH);
+  }
+
+  // =====================================================
+  // PART 3: INTERACTIVE MARKOV & CHEBYSHEV CHECK
+  // =====================================================
+  function normCdfPos(z) {
+    const t = 1 / (1 + 0.2316419 * z);
+    const poly = ((((1.330274429 * t - 1.821255978) * t + 1.781477937) * t - 0.356563782) * t + 0.319381530) * t;
+    return 1 - 0.3989422804014327 * Math.exp(-0.5 * z * z) * poly;
+  }
+
+  function updateBoundsCheck() {
+    const val = parseFloat(document.getElementById("sliderBoundA").value);
+    document.getElementById("lblBoundA").innerText = val.toFixed(2);
+
+    // Markov on Exp(1): E[X]=1 -> bound 1/a vs exact e^(-a)
+    const markovBound = Math.min(1, 1 / val);
+    const expExact = Math.exp(-val);
+
+    // Chebyshev on N(0,1): P(|Z| >= k) <= 1/k^2 vs exact 2*(1 - Phi(k))
+    const chebBound = Math.min(1, 1 / (val * val));
+    const normExact = 2 * (1 - normCdfPos(val));
+
+    document.getElementById("boundReadout").innerHTML = `
+      <strong>Markov on <span class="math">X ~ Exp(1)</span> (<span class="math"><b>E</b>[X] = 1, a = ${val.toFixed(2)}</span>):</strong>
+      Exact <span class="math">P(X &ge; a) = ${(expExact * 100).toFixed(2)}%</span> &le;
+      Markov Bound <span class="math">1/a = <strong>${(markovBound * 100).toFixed(2)}%</strong></span>.<br>
+      <strong>Chebyshev on <span class="math">Y ~ N(0, 1)</span> (<span class="math">k = ${val.toFixed(2)}</span>):</strong>
+      Exact <span class="math">P(|Y| &ge; k) = ${(normExact * 100).toFixed(2)}%</span> &le;
+      Chebyshev Bound <span class="math">1/k&sup2; = <strong>${(chebBound * 100).toFixed(2)}%</strong></span>.
+    `;
+  }
+
+  // =====================================================
+  // LISTENERS & INITIALIZATION
+  // =====================================================
+  ["gbmMu", "gbmSig", "initVal", "ouTheta", "ouMu", "ouSig", "simT", "simM"].forEach(id => {
+    document.getElementById(id).addEventListener("input", runSDESim);
+  });
+  document.getElementById("btnSimSDE").addEventListener("click", runSDESim);
+
+  ["multN", "multL1", "multL2"].forEach(id => {
+    document.getElementById(id).addEventListener("input", updateMultinomialLimit);
+  });
+
+  document.getElementById("sliderBoundA").addEventListener("input", updateBoundsCheck);
+
+  // Initial Runs
+  runSDESim();
+  updateMultinomialLimit();
+  updateBoundsCheck();
+</script>
+
+</body>
+</html>
